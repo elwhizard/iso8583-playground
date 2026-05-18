@@ -1,0 +1,226 @@
+import { ref, watch, onScopeDispose } from "vue";
+import type {
+  SimulatorProgress,
+  SimulatorResult,
+  SimulatorDefinition,
+  TransactionRecord,
+} from "@/lib/simulator-types";
+import type { DataElementDef } from "@/lib/iso8583-definitions";
+
+export type SimulatorStatus =
+  | "idle"
+  | "running"
+  | "draining"
+  | "complete"
+  | "error"
+  | "stopped";
+
+export function useSimulatorStream() {
+  const status = ref<SimulatorStatus>("idle");
+  const progress = ref<SimulatorProgress | null>(null);
+  const result = ref<SimulatorResult | null>(null);
+  const recentTransactions = ref<TransactionRecord[]>([]);
+  const tpsHistory = ref<number[]>([]);
+  const responseCodeCounts = ref<Record<string, number>>({});
+  const errorCounts = ref<Record<string, number>>({});
+  const errorMessage = ref<string | null>(null);
+  const debugInfo = ref<Record<string, unknown> | null>(null);
+
+  let abortController: AbortController | null = null;
+  const txBuffer: TransactionRecord[] = [];
+  const responseTimes: number[] = [];
+  let rafId: number | null = null;
+
+  function flushTxBuffer() {
+    if (txBuffer.length > 0) {
+      const buffered = txBuffer.splice(0);
+      const next = [...recentTransactions.value, ...buffered];
+      recentTransactions.value = next.length > 400 ? next.slice(-400) : next;
+    }
+    rafId = requestAnimationFrame(flushTxBuffer);
+  }
+
+  function cancelFlush() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  watch(status, (current) => {
+    if (typeof window === "undefined") return;
+    if (current === "running" || current === "draining") {
+      cancelFlush();
+      rafId = requestAnimationFrame(flushTxBuffer);
+    } else {
+      cancelFlush();
+      if (txBuffer.length > 0) {
+        const remaining = txBuffer.splice(0);
+        const next = [...recentTransactions.value, ...remaining];
+        recentTransactions.value = next.length > 400 ? next.slice(-400) : next;
+      }
+    }
+  });
+
+  function reset() {
+    status.value = "idle";
+    progress.value = null;
+    result.value = null;
+    recentTransactions.value = [];
+    tpsHistory.value = [];
+    responseCodeCounts.value = {};
+    errorCounts.value = {};
+    errorMessage.value = null;
+    debugInfo.value = null;
+    txBuffer.length = 0;
+    responseTimes.length = 0;
+  }
+
+  async function start(
+    host: string,
+    port: number,
+    definition: SimulatorDefinition,
+    customDefinitions?: Record<number, DataElementDef>,
+  ) {
+    reset();
+    status.value = "running";
+
+    abortController = new AbortController();
+    const signal = abortController.signal;
+
+    function handleEvent(event: string, data: unknown) {
+      switch (event) {
+        case "progress": {
+          const p = data as SimulatorProgress;
+          progress.value = p;
+          responseCodeCounts.value = p.responseCodeCounts;
+          errorCounts.value = p.errorCounts;
+          tpsHistory.value = p.tpsHistory;
+          if (p.draining) status.value = "draining";
+          break;
+        }
+        case "transaction": {
+          const tx = data as TransactionRecord;
+          txBuffer.push(tx);
+          responseTimes.push(tx.responseTime);
+          break;
+        }
+        case "complete": {
+          const r = data as SimulatorResult;
+          result.value = r;
+          tpsHistory.value = r.tpsHistory;
+          responseCodeCounts.value = r.responseCodeCounts;
+          errorCounts.value = r.errorCounts;
+          status.value = "complete";
+          break;
+        }
+        case "debug": {
+          debugInfo.value = data as Record<string, unknown>;
+          break;
+        }
+        case "error": {
+          const e = data as { message: string; fatal: boolean };
+          errorMessage.value = e.message;
+          if (e.fatal) status.value = "error";
+          break;
+        }
+      }
+    }
+
+    try {
+      const response = await fetch("/api/simulator", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ host, port, definition, customDefinitions }),
+        signal,
+      });
+
+      if (!response.ok) {
+        const errorData = await response
+          .json()
+          .catch(() => ({ error: `HTTP ${response.status}` }));
+        errorMessage.value = errorData.error || `HTTP ${response.status}`;
+        status.value = "error";
+        return;
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) {
+        errorMessage.value = "No response stream";
+        status.value = "error";
+        return;
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        let currentEvent = "";
+        for (const line of lines) {
+          if (line.startsWith("event: ")) {
+            currentEvent = line.slice(7).trim();
+          } else if (line.startsWith("data: ") && currentEvent) {
+            try {
+              const data = JSON.parse(line.slice(6));
+              handleEvent(currentEvent, data);
+            } catch {
+              // skip malformed JSON
+            }
+            currentEvent = "";
+          }
+        }
+      }
+
+      if (status.value === "running" || status.value === "draining") {
+        status.value = "complete";
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        status.value = "stopped";
+      } else {
+        errorMessage.value = err instanceof Error ? err.message : String(err);
+        status.value = "error";
+      }
+    }
+  }
+
+  function stop() {
+    if (abortController) {
+      abortController.abort();
+      abortController = null;
+    }
+    status.value = "stopped";
+  }
+
+  onScopeDispose(() => {
+    cancelFlush();
+    if (abortController) {
+      abortController.abort();
+      abortController = null;
+    }
+  });
+
+  return {
+    status,
+    progress,
+    result,
+    recentTransactions,
+    tpsHistory,
+    responseCodeCounts,
+    responseTimes,
+    errorCounts,
+    errorMessage,
+    debugInfo,
+    start,
+    stop,
+    reset,
+  };
+}

@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"]
+    },
+    "types": ["node"]
+  },
+  "include": [
+    "server/workers/src/**/*.ts",
+    "lib/iso8583.ts",
+    "lib/iso8583-definitions.ts",
+    "lib/field-generators.ts",
+    "lib/simulator-types.ts",
+    "server/utils/tcp-pool.ts",
+    "server/utils/tcp-socket.ts"
+  ],
+  "exclude": ["server/workers/src/**/*.test.ts", "node_modules"]
+}
