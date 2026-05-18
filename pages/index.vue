@@ -84,18 +84,20 @@ const meta = computed(() => tabMeta[sidebar.activeTab]);
 
 <style scoped>
 .page-header {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.125rem;
 }
 
 .page-title {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 600;
   margin: 0;
+  color: var(--p-text-color);
+  letter-spacing: -0.01em;
 }
 
 .page-desc {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   color: var(--p-text-muted-color);
-  margin: 0.25rem 0 0;
+  margin: 0.1875rem 0 0;
 }
 </style>

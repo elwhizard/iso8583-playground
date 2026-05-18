@@ -21,10 +21,237 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+body {
+  font-size: 0.9375rem;
+}
+
 #__nuxt {
   min-height: 100vh;
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* ===========================================================
+   Compact, consistent PrimeVue component sizing
+   Targets buttons, inputs, selects so every form control aligns
+   at ~32px height across the app.
+   =========================================================== */
+
+:root {
+  --app-control-height: 2.25rem;
+  --app-control-padding-x: 0.625rem;
+  --app-control-padding-y: 0.4375rem;
+  --app-control-font-size: 0.9375rem;
+  --app-control-radius: 6px;
+}
+
+/* Buttons */
+.p-button {
+  padding: var(--app-control-padding-y) 0.75rem;
+  font-size: var(--app-control-font-size);
+  min-height: var(--app-control-height);
+  border-radius: var(--app-control-radius);
+}
+.p-button .p-button-label {
+  font-weight: 500;
+}
+.p-button.p-button-icon-only {
+  width: var(--app-control-height);
+  height: var(--app-control-height);
+  padding: 0;
+}
+.p-button.p-button-lg {
+  padding: 0.5rem 1rem;
+  font-size: 0.9375rem;
+  min-height: 2.5rem;
+}
+
+/* Inputs */
+.p-inputtext,
+.p-password-input,
+.p-inputnumber-input,
+.p-textarea {
+  padding: var(--app-control-padding-y) var(--app-control-padding-x);
+  font-size: var(--app-control-font-size);
+  border-radius: var(--app-control-radius);
+}
+.p-inputtext:not(.p-textarea):not(textarea) {
+  min-height: var(--app-control-height);
+}
+.p-textarea {
+  min-height: auto;
+}
+
+/* Select / Multiselect / DatePicker triggers */
+.p-select,
+.p-multiselect,
+.p-datepicker-input,
+.p-treeselect {
+  min-height: var(--app-control-height);
+  border-radius: var(--app-control-radius);
+}
+.p-select .p-select-label,
+.p-multiselect .p-multiselect-label,
+.p-treeselect .p-treeselect-label {
+  padding: var(--app-control-padding-y) var(--app-control-padding-x);
+  font-size: var(--app-control-font-size);
+}
+.p-select-dropdown,
+.p-multiselect-dropdown {
+  width: 2rem;
+}
+
+/* Tabs */
+.p-tablist-tab-list {
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+.p-tab {
+  padding: 0.625rem 1rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Checkbox / Radio — keep medium hit target but compact look */
+.p-checkbox {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.p-checkbox .p-checkbox-box {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 4px;
+}
+.p-radiobutton {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.p-radiobutton .p-radiobutton-box {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Toggle / ToggleSwitch */
+.p-toggleswitch {
+  width: 2.25rem;
+  height: 1.25rem;
+}
+.p-toggleswitch-slider::before {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Card utility — used throughout the app for grouped form sections */
+.app-card {
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 10px;
+  padding: 1rem 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.app-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--p-text-color);
+  margin: 0;
+}
+
+.app-card-subtitle {
+  font-size: 0.78125rem;
+  color: var(--p-text-muted-color);
+  margin: 0;
+}
+
+/* Form layout primitives */
+.app-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3125rem;
+  min-width: 0;
+}
+.app-field-label {
+  font-size: 0.78125rem;
+  font-weight: 500;
+  color: var(--p-text-muted-color);
+  line-height: 1;
+}
+.app-field-hint {
+  font-size: 0.78125rem;
+  color: var(--p-text-muted-color);
+}
+
+.app-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.app-row-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Page header */
+.app-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+.app-page-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--p-text-color);
+  margin: 0;
+}
+.app-page-subtitle {
+  font-size: 0.9375rem;
+  color: var(--p-text-muted-color);
+  margin: 0;
+}
+
+/* Tables */
+.p-datatable .p-datatable-thead > tr > th,
+.p-datatable .p-datatable-tbody > tr > td {
+  padding: 0.5rem 0.625rem;
+  font-size: 0.9375rem;
+}
+
+/* InputGroup spacing */
+.p-inputgroup .p-button,
+.p-inputgroup .p-inputtext,
+.p-inputgroup .p-select {
+  min-height: var(--app-control-height);
+}
+
+/* Tag chips */
+.p-tag {
+  padding: 0.125rem 0.5rem;
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+/* Reduce tabs gap a bit */
+.p-tabpanels {
+  padding: 1rem 0 0 0;
+}
+
+/* Soft scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--p-content-border-color);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--p-surface-400);
 }

@@ -77,7 +77,9 @@
 
         <p v-if="addError" class="err">{{ addError }}</p>
 
-        <Button label="Add Element" class="full add-btn" @click="handleAdd" />
+        <div class="add-btn-row">
+          <Button label="Add Element" size="small" icon="pi pi-plus" @click="handleAdd" />
+        </div>
       </div>
 
       <div class="card">
@@ -102,8 +104,9 @@
           <Button
             v-if="specJson"
             size="small"
-            severity="info"
+            severity="secondary"
             outlined
+            icon="pi pi-copy"
             :label="copied ? 'Copied!' : 'Copy JSON'"
             @click="handleCopy"
           />
@@ -116,36 +119,46 @@
         <h3 class="section-title">Actions</h3>
         <div class="action-row">
           <Button
-            label="Export as JSON"
-            size="small"
-            :disabled="!specJson || !specTitle.trim()"
-            class="flex-1"
-            @click="handleExport"
-          />
-          <Button
-            :label="applied ? 'Applied!' : 'Apply Specification'"
-            size="small"
-            severity="info"
-            :disabled="!specJson || !specTitle.trim() || specElements.length === 0"
-            class="flex-1"
-            @click="handleApply"
-          />
-          <Button
             label="Reset"
             size="small"
             severity="secondary"
             outlined
             :disabled="!hasContent"
-            class="flex-1"
             @click="showReset = true"
           />
+          <div class="action-row-right">
+            <Button
+              label="Export as JSON"
+              size="small"
+              severity="secondary"
+              outlined
+              icon="pi pi-download"
+              :disabled="!specJson || !specTitle.trim()"
+              @click="handleExport"
+            />
+            <Button
+              :label="applied ? 'Applied!' : 'Apply Specification'"
+              size="small"
+              icon="pi pi-check"
+              :disabled="!specJson || !specTitle.trim() || specElements.length === 0"
+              @click="handleApply"
+            />
+          </div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card stack">
         <h3 class="section-title">Import Existing Spec</h3>
-        <p class="hint">Load a previously exported JSON file to continue editing.</p>
-        <Button label="Import JSON File" size="small" severity="secondary" outlined @click="triggerImport" />
+        <p class="card-hint">Load a previously exported JSON file to continue editing.</p>
+        <Button
+          label="Import JSON File"
+          size="small"
+          severity="secondary"
+          outlined
+          icon="pi pi-upload"
+          class="full"
+          @click="triggerImport"
+        />
         <input
           ref="fileInputEl"
           type="file"
@@ -522,7 +535,7 @@ function handleFileImport(e: Event) {
   cursor: pointer;
   color: var(--p-text-muted-color);
   opacity: 0.65;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   line-height: 1;
 }
 
@@ -534,26 +547,27 @@ function handleFileImport(e: Event) {
 .card {
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 1rem;
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
 }
 
 .card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
 }
 
 .card-label {
   display: block;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 1rem;
   margin-bottom: 0.5rem;
+  color: var(--p-text-color);
 }
 
 .section-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0;
 }
@@ -592,7 +606,7 @@ function handleFileImport(e: Event) {
 }
 
 .lbl {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 500;
   color: var(--p-text-muted-color);
 }
@@ -607,19 +621,27 @@ function handleFileImport(e: Event) {
 
 .err {
   color: var(--p-red-500);
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   margin-top: 0.5rem;
 }
 
-.add-btn {
+.add-btn-row {
+  display: flex;
+  justify-content: flex-end;
   margin-top: 0.75rem;
-  width: 100%;
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   margin: 0;
+}
+
+.card-hint {
+  font-size: 0.78125rem;
+  color: var(--p-text-muted-color);
+  margin: 0;
+  line-height: 1.4;
 }
 
 .italic {
@@ -629,17 +651,25 @@ function handleFileImport(e: Event) {
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 .action-row {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.action-row-right {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .json-preview {
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius-md);

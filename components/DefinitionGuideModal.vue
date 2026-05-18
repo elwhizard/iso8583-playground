@@ -173,7 +173,7 @@ function onHide() {
 }
 
 .guide {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   line-height: 1.6;
 }
 
@@ -183,7 +183,7 @@ function onHide() {
 }
 
 .guide :deep(h2) {
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   margin: 1.25rem 0 0.5rem;
   scroll-margin-top: 1rem;
 }
@@ -199,7 +199,7 @@ function onHide() {
   border-radius: var(--p-border-radius-md);
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.8rem;
+  font-size: 0.78125rem;
 }
 
 .guide :deep(code) {

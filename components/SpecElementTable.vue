@@ -18,7 +18,7 @@
           <div class="edit-head">
             <span class="edit-title">Editing DE{{ el.id }}</span>
             <div class="edit-actions">
-              <Button size="small" severity="info" label="Save" @click="emit('commitEdit')" />
+              <Button size="small" label="Save" icon="pi pi-check" @click="emit('commitEdit')" />
               <Button size="small" text severity="secondary" label="Cancel" @click="emit('cancelEdit')" />
             </div>
           </div>
@@ -125,7 +125,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
 
 <style scoped>
 .empty {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-style: italic;
   opacity: 0.5;
   padding: 1rem 0;
@@ -139,7 +139,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
   padding: 0.25rem 0.5rem;
   border-bottom: 1px solid var(--p-content-border-color);
   margin-bottom: 0.125rem;
-  font-size: 0.625rem;
+  font-size: 0.78125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -168,8 +168,8 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
 }
 
 .editing-row {
-  background: color-mix(in srgb, var(--p-cyan-500) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--p-cyan-500) 30%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-primary-color) 30%, transparent);
   border-radius: var(--p-border-radius-md);
   padding: 0.75rem;
   display: flex;
@@ -184,9 +184,9 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
 }
 
 .edit-title {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
 }
 
 .edit-actions {
@@ -213,7 +213,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
 }
 
 .lbl {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
 }
 
@@ -240,7 +240,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
   gap: 0.375rem;
   padding: 0.25rem 0.5rem;
   border-radius: 4px;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
   border: 1px solid transparent;
 }
@@ -254,7 +254,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
   border: none;
   background: transparent;
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   cursor: default;
   flex-shrink: 0;
@@ -278,7 +278,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
   width: 2.75rem;
   flex-shrink: 0;
   font-weight: 600;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
 }
 
 .name-cell {
@@ -293,7 +293,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
 
 .name-line {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -302,7 +302,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
 .format-line {
   flex: 1;
   min-width: 0;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   opacity: 0.55;
   white-space: nowrap;
   overflow: hidden;
@@ -311,7 +311,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
 
 .tlv-tag {
   margin-left: 0.375rem;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
   font-weight: 500;
 }
 
@@ -331,15 +331,15 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
   cursor: pointer;
   border-radius: 4px;
   padding: 0.125rem 0.375rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .edit-btn {
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
 }
 
 .edit-btn:hover {
-  background: color-mix(in srgb, var(--p-cyan-500) 10%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
 }
 
 .remove-btn {
@@ -354,7 +354,7 @@ const sorted = computed(() => [...props.elements].sort((a, b) => a.id - b.id));
   margin-left: 1.75rem;
   margin-right: 0.5rem;
   padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   border-left: 2px solid var(--p-content-border-color);
 }
 

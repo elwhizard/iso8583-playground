@@ -132,14 +132,14 @@ function handleChartHover(e: MouseEvent) {
 }
 
 .section-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0 0 0.75rem;
 }
 
 .meta {
   margin-left: 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 400;
   opacity: 0.5;
 }
@@ -169,7 +169,7 @@ function handleChartHover(e: MouseEvent) {
   position: absolute;
   z-index: 10;
   padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-family: ui-monospace, SFMono-Regular, monospace;
   background: var(--p-text-color);
   color: var(--p-content-background);
@@ -182,7 +182,7 @@ function handleChartHover(e: MouseEvent) {
 .axis {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   opacity: 0.5;
   margin-top: 0.25rem;
 }

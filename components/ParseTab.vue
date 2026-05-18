@@ -40,24 +40,31 @@
 
       <div class="action-row">
         <Button
-          label="Parse Message"
-          :disabled="!rawInput.trim()"
-          class="primary-btn"
-          @click="handleParse"
-        />
-        <Button
-          v-if="sendEnabled && rawInput.trim()"
-          label="Send"
-          severity="secondary"
-          @mousedown="commitIntent = true"
-          @click="onSendClicked"
-        />
-        <Button
           label="Reset"
-          text
+          size="small"
           severity="secondary"
+          outlined
           @click="showResetConfirm = true"
         />
+        <div class="action-row-right">
+          <Button
+            v-if="sendEnabled && rawInput.trim()"
+            label="Send"
+            size="small"
+            severity="secondary"
+            outlined
+            icon="pi pi-send"
+            @mousedown="commitIntent = true"
+            @click="onSendClicked"
+          />
+          <Button
+            label="Parse Message"
+            size="small"
+            icon="pi pi-search"
+            :disabled="!rawInput.trim()"
+            @click="handleParse"
+          />
+        </div>
       </div>
 
       <AppConfirmDialog
@@ -101,7 +108,6 @@
             </p>
             <Button
               size="small"
-              severity="info"
               label="Re-parse without header"
               @click="reparseWithoutHeader"
             />
@@ -198,8 +204,10 @@
             </h3>
             <Button
               size="small"
-              severity="info"
-              :label="showAddDE ? 'Cancel' : '+ Add Element'"
+              :severity="showAddDE ? 'secondary' : undefined"
+              :outlined="showAddDE"
+              :icon="showAddDE ? 'pi pi-times' : 'pi pi-plus'"
+              :label="showAddDE ? 'Cancel' : 'Add Element'"
               @click="showAddDE = !showAddDE"
             />
           </div>
@@ -212,12 +220,14 @@
               option-value="id"
               filter
               show-clear
+              size="small"
               class="full-width"
             />
             <InputText
               v-model="addDEValue"
               :placeholder="`Enter value for DE${addSelectedDE}`"
               :maxlength="definition.definitions[addSelectedDE]?.maxLength"
+              size="small"
               class="full-width mono"
               @keydown.enter="addDEValue && addElement()"
             />
@@ -226,13 +236,14 @@
               {{ definition.definitions[addSelectedDE].lengthType }} | Max:
               {{ definition.definitions[addSelectedDE].maxLength }}
             </p>
-            <Button
-              size="small"
-              severity="info"
-              :label="`Add DE${addSelectedDE}`"
-              :disabled="!addDEValue"
-              @click="addElement"
-            />
+            <div class="add-btn-row">
+              <Button
+                size="small"
+                :label="`Add DE${addSelectedDE}`"
+                :disabled="!addDEValue"
+                @click="addElement"
+              />
+            </div>
           </div>
 
           <DataElementTable
@@ -578,11 +589,11 @@ function onBlurCancel() {
 
 .card-label {
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 1rem;
 }
 
 .section-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0 0 0.5rem;
 }
@@ -590,7 +601,7 @@ function onBlurCancel() {
 .raw-textarea {
   width: 100%;
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   resize: vertical;
 }
 
@@ -602,13 +613,13 @@ function onBlurCancel() {
 }
 
 .length-label {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 500;
   opacity: 0.7;
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   opacity: 0.75;
   margin: 0.25rem 0 0;
   color: var(--p-text-muted-color);
@@ -627,7 +638,15 @@ function onBlurCancel() {
 
 .action-row {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.action-row-right {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .primary-btn {
@@ -647,12 +666,12 @@ function onBlurCancel() {
 .alert-title {
   margin: 0 0 0.25rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 
 .alert-text {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
 }
 
 .reparse-hint {
@@ -677,11 +696,11 @@ function onBlurCancel() {
 }
 
 .small {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .tiny {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   opacity: 0.8;
 }
 
@@ -711,7 +730,7 @@ function onBlurCancel() {
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
   gap: 1px;
-  font-size: 0.7rem;
+  font-size: 0.78125rem;
   font-family: ui-monospace, SFMono-Regular, monospace;
 }
 

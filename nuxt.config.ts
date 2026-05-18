@@ -1,5 +1,54 @@
 import { fileURLToPath } from "node:url";
-import Lara from "@primeuix/themes/lara";
+import { definePreset } from "@primeuix/themes";
+import Aura from "@primeuix/themes/aura";
+
+const AppPreset = definePreset(Aura, {
+  semantic: {
+    primary: {
+      50: "{cyan.50}",
+      100: "{cyan.100}",
+      200: "{cyan.200}",
+      300: "{cyan.300}",
+      400: "{cyan.400}",
+      500: "{cyan.500}",
+      600: "{cyan.600}",
+      700: "{cyan.700}",
+      800: "{cyan.800}",
+      900: "{cyan.900}",
+      950: "{cyan.950}",
+    },
+    colorScheme: {
+      light: {
+        primary: {
+          color: "{teal.600}",
+          contrastColor: "#ffffff",
+          hoverColor: "{teal.700}",
+          activeColor: "{teal.800}",
+        },
+        highlight: {
+          background: "{teal.50}",
+          focusBackground: "{teal.100}",
+          color: "{teal.700}",
+          focusColor: "{teal.800}",
+        },
+      },
+      dark: {
+        primary: {
+          color: "{cyan.400}",
+          contrastColor: "{surface.900}",
+          hoverColor: "{cyan.300}",
+          activeColor: "{cyan.200}",
+        },
+        highlight: {
+          background: "color-mix(in srgb, {cyan.400}, transparent 84%)",
+          focusBackground: "color-mix(in srgb, {cyan.400}, transparent 76%)",
+          color: "rgba(255,255,255,.87)",
+          focusColor: "rgba(255,255,255,.87)",
+        },
+      },
+    },
+  },
+});
 
 export default defineNuxtConfig({
   compatibilityDate: "2025-01-01",
@@ -50,7 +99,7 @@ export default defineNuxtConfig({
     options: {
       ripple: true,
       theme: {
-        preset: Lara,
+        preset: AppPreset,
         options: {
           prefix: "p",
           darkModeSelector: ".app-dark",

@@ -12,16 +12,17 @@
     </div>
 
     <div class="draft-grid">
-      <InputText v-model="draft.tagId" placeholder="ID (hex)" maxlength="2" />
-      <InputText v-model="draft.name" placeholder="Name" />
+      <InputText v-model="draft.tagId" placeholder="ID (hex)" maxlength="2" size="small" />
+      <InputText v-model="draft.name" placeholder="Name" size="small" />
       <Select
         v-model="draft.type"
         :options="[{ value: 'an', label: 'an' }, { value: 'n', label: 'n' }]"
         option-label="label"
         option-value="value"
+        size="small"
       />
-      <InputText v-model="draft.length" type="number" placeholder="Length" :min="1" />
-      <Button label="Add Tag" size="small" severity="info" @click="handleAdd" />
+      <InputText v-model="draft.length" type="number" placeholder="Length" :min="1" size="small" />
+      <Button label="Add Tag" size="small" @click="handleAdd" />
     </div>
 
     <p v-if="error" class="error">{{ error }}</p>
@@ -103,17 +104,17 @@ function handleRemove(tagId: string) {
   margin-top: 0.5rem;
   padding: 0.75rem;
   border-radius: var(--p-border-radius-md);
-  background: color-mix(in srgb, var(--p-cyan-500) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--p-cyan-500) 30%, transparent);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-primary-color) 30%, transparent);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
 .title {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 600;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
 }
 
 .tag-list {
@@ -129,13 +130,13 @@ function handleRemove(tagId: string) {
   padding: 0.25rem 0.5rem;
   background: var(--p-content-background);
   border-radius: 4px;
-  border: 1px solid color-mix(in srgb, var(--p-cyan-500) 20%, transparent);
-  font-size: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--p-primary-color) 20%, transparent);
+  font-size: 0.78125rem;
 }
 
 .tag-id {
   font-weight: 600;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
   width: 2rem;
 }
 
@@ -163,7 +164,7 @@ function handleRemove(tagId: string) {
 }
 
 .error {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-red-500);
   margin: 0;
 }

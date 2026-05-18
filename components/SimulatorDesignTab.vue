@@ -4,7 +4,7 @@
     <div class="left-col">
       <div class="card">
         <label class="card-label">Simulation Name</label>
-        <InputText v-model="simName" class="full" />
+        <InputText v-model="simName" size="small" class="full" />
       </div>
 
       <div class="card">
@@ -68,8 +68,14 @@
         <label class="card-label">Request Template</label>
         <div class="field">
           <label class="lbl">MTI</label>
-          <InputText :model-value="mti" maxlength="4" placeholder="e.g. 0100" class="full mono large"
-            @update:model-value="onMtiInput" />
+          <InputText
+            :model-value="mti"
+            maxlength="4"
+            placeholder="e.g. 0100"
+            size="small"
+            class="full mono"
+            @update:model-value="onMtiInput"
+          />
         </div>
 
         <div class="raw-import">
@@ -78,13 +84,13 @@
             v-model="rawImport"
             placeholder="Paste a raw ISO 8583 message to extract MTI and data elements..."
             :rows="3"
-            class="full mono small"
+            class="full mono"
             @input="rawImportError = null"
           />
           <div class="row">
             <Button
               size="small"
-              severity="info"
+              severity="secondary"
               label="Parse & Import"
               :disabled="!rawImport.trim()"
               @click="handleRawImport"
@@ -102,6 +108,7 @@
             option-value="id"
             :disabled="selectableElements.length === 0"
             filter
+            size="small"
             class="full"
             :placeholder="selectableElements.length === 0 ? 'All data elements added' : 'Select element'"
           />
@@ -110,6 +117,7 @@
               v-model="deValue"
               :maxlength="definition.definitions[selectedDE]?.maxLength"
               :placeholder="`Value for DE${selectedDE}`"
+              size="small"
               class="flex-1 mono"
               @keydown.enter="deValue && addElement()"
             />
@@ -225,7 +233,6 @@
                 />
                 <Button
                   size="small"
-                  severity="info"
                   label="Add"
                   :disabled="!followUpDeValue"
                   @click="addFollowUpElement"
@@ -267,19 +274,28 @@
 
       <div class="action-row">
         <Button
-          label="Save Definition"
-          :disabled="elements.length === 0"
-          class="flex-1"
-          @click="handleSave"
-        />
-        <Button
-          label="Run Simulation"
+          label="Reset"
           severity="secondary"
-          :disabled="elements.length === 0"
-          class="flex-1"
-          @click="handleRunTest"
+          outlined
+          size="small"
+          @click="showResetConfirm = true"
         />
-        <Button label="Reset" severity="secondary" outlined @click="showResetConfirm = true" />
+        <div class="action-row-right">
+          <Button
+            label="Save Definition"
+            severity="secondary"
+            outlined
+            size="small"
+            :disabled="elements.length === 0"
+            @click="handleSave"
+          />
+          <Button
+            label="Run Simulation"
+            size="small"
+            :disabled="elements.length === 0"
+            @click="handleRunTest"
+          />
+        </div>
       </div>
 
       <AppConfirmDialog
@@ -305,7 +321,9 @@
         <Button
           label="Load Definition File (.json)"
           severity="secondary"
-          text
+          outlined
+          size="small"
+          icon="pi pi-upload"
           class="full"
           @click="fileInputEl?.click()"
         />
@@ -691,7 +709,7 @@ function handleRunTest() {
 .sd-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 @media (min-width: 1024px) {
@@ -704,51 +722,55 @@ function handleRunTest() {
 .right-col {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.875rem;
   min-width: 0;
 }
 
 .card {
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 1rem;
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
 }
 
 .card-label {
   display: block;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 1rem;
   margin-bottom: 0.5rem;
+  color: var(--p-text-color);
 }
 
 .section-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0 0 0.5rem;
+  color: var(--p-text-color);
 }
 
 .sub-label {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 600;
   color: var(--p-text-muted-color);
   display: block;
   margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .lbl {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   display: block;
   margin-bottom: 0.25rem;
+  font-weight: 500;
 }
 
 .full { width: 100%; }
 .flex-1 { flex: 1; }
 .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
-.large { font-size: 1rem; }
-.small { font-size: 0.8rem; }
-.accent { color: var(--p-cyan-500); }
+.small { font-size: 0.78125rem; }
+.accent { color: var(--p-primary-color); font-weight: 600; }
 .success { color: var(--p-green-500); }
 .muted { color: var(--p-text-muted-color); opacity: 0.5; }
 .cap { text-transform: capitalize; }
@@ -756,7 +778,7 @@ function handleRunTest() {
 .param-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 .param-grid.two-col {
@@ -766,7 +788,8 @@ function handleRunTest() {
 .field {
   display: flex;
   flex-direction: column;
-  margin-top: 0.75rem;
+  margin-top: 0.625rem;
+  min-width: 0;
 }
 
 .field:first-child {
@@ -774,7 +797,7 @@ function handleRunTest() {
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   margin: 0.25rem 0 0;
 }
@@ -787,19 +810,20 @@ function handleRunTest() {
 .divider {
   height: 1px;
   background: var(--p-content-border-color);
-  margin: 1rem 0 0.5rem;
+  margin: 0.875rem 0 0.5rem;
 }
 
 .radio-row {
   display: flex;
   gap: 1rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
 }
 
 .radio-item {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  font-size: 0.9375rem;
 }
 
 .radio-item.disabled {
@@ -818,10 +842,10 @@ function handleRunTest() {
 }
 
 .raw-import {
-  margin-top: 0.75rem;
-  border: 1px dashed var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 0.75rem;
+  margin-top: 0.625rem;
+  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
+  border-radius: 8px;
+  padding: 0.625rem 0.75rem;
 }
 
 .row {
@@ -833,17 +857,17 @@ function handleRunTest() {
 
 .err {
   color: var(--p-red-500);
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
 }
 
 .autogen-section {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
+  margin-top: 0.875rem;
+  padding-top: 0.625rem;
   border-top: 1px solid var(--p-content-border-color);
 }
 
 .autogen-title {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -854,15 +878,15 @@ function handleRunTest() {
 .autogen-list {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 
 .autogen-row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
   flex-wrap: wrap;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .autogen-label {
@@ -890,7 +914,7 @@ function handleRunTest() {
   justify-content: space-between;
   background: transparent;
   border: none;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--p-text-color);
   cursor: pointer;
@@ -898,16 +922,17 @@ function handleRunTest() {
 }
 
 .flow-body {
-  margin-top: 0.75rem;
+  margin-top: 0.625rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 .checkbox-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  font-size: 0.9375rem;
 }
 
 .fup-list {
@@ -922,8 +947,8 @@ function handleRunTest() {
   justify-content: space-between;
   padding: 0.375rem 0.5rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
-  border-radius: 4px;
-  font-size: 0.875rem;
+  border-radius: 6px;
+  font-size: 0.9375rem;
 }
 
 .fup-actions {
@@ -938,14 +963,22 @@ function handleRunTest() {
 
 .action-row {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.action-row-right {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .summary {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  font-size: 0.875rem;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
 }
 
 .sum-row {
@@ -955,10 +988,10 @@ function handleRunTest() {
 
 .raw-msg {
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
-  padding: 0.75rem;
-  border-radius: var(--p-border-radius-md);
+  padding: 0.625rem 0.75rem;
+  border-radius: 6px;
   overflow-x: auto;
   word-break: break-all;
   white-space: pre-wrap;
@@ -967,10 +1000,11 @@ function handleRunTest() {
 
 .empty-state {
   background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 2rem;
+  border: 1px dashed var(--p-content-border-color);
+  border-radius: 10px;
+  padding: 1.5rem;
   text-align: center;
-  opacity: 0.5;
+  color: var(--p-text-muted-color);
+  font-size: 0.9375rem;
 }
 </style>

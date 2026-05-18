@@ -6,7 +6,8 @@
         <label class="card-label">Message Type Indicator (MTI)</label>
         <InputText
           :model-value="mti"
-          class="full-width mono large"
+          class="full-width mono"
+          size="small"
           maxlength="4"
           placeholder="e.g. 0100"
           @update:model-value="onMtiInput"
@@ -27,6 +28,7 @@
               selectableElements.length === 0 ? 'All data elements added' : 'Select element'
             "
             filter
+            size="small"
             class="full-width"
           />
 
@@ -39,6 +41,7 @@
               option-value="tag"
               placeholder="Select TLV tag..."
               show-clear
+              size="small"
               class="full-width"
             />
             <div v-if="tlvSelectedTag && selectedDef?.tlvTags?.[tlvSelectedTag]" class="row">
@@ -46,6 +49,7 @@
                 v-model="tlvTagValue"
                 :maxlength="selectedDef.tlvTags[tlvSelectedTag].length"
                 :placeholder="`Value for TLV ${tlvSelectedTag} (max ${selectedDef.tlvTags[tlvSelectedTag].length})`"
+                size="small"
                 class="flex-1 mono"
                 @keydown.enter="tlvTagValue && addTlvTag()"
               />
@@ -80,6 +84,7 @@
               v-model="deValue"
               :maxlength="selectedDef?.maxLength"
               placeholder="Raw TLV string (optional, overrides tags above)"
+              size="small"
               class="full-width mono"
             />
           </div>
@@ -89,6 +94,7 @@
             v-model="deValue"
             :maxlength="selectedDef?.maxLength"
             :placeholder="`Enter value for DE${selectedDE}`"
+            size="small"
             class="full-width mono"
             @keydown.enter="deValue && addElement()"
           />
@@ -97,13 +103,14 @@
             Format: {{ selectedDef.format }} | Type: {{ selectedDef.lengthType }} | Max:
             {{ selectedDef.maxLength }} | {{ selectedDef.description }}
           </p>
-          <Button
-            :label="`Add DE${selectedDE}`"
-            size="small"
-            severity="info"
-            :disabled="!deValue && (!isTlvField || tlvEntries.length === 0)"
-            @click="addElement"
-          />
+          <div class="add-btn-row">
+            <Button
+              :label="`Add DE${selectedDE}`"
+              size="small"
+              :disabled="!deValue && (!isTlvField || tlvEntries.length === 0)"
+              @click="addElement"
+            />
+          </div>
         </div>
       </div>
 
@@ -128,12 +135,19 @@
 
       <div class="action-row">
         <Button
+          label="Reset"
+          size="small"
+          severity="secondary"
+          outlined
+          @click="showResetConfirm = true"
+        />
+        <Button
           label="Create ISO 8583 Message"
+          size="small"
+          icon="pi pi-check"
           :disabled="elements.length === 0"
-          class="flex-1"
           @click="handleCreate"
         />
-        <Button label="Reset" text severity="secondary" @click="showResetConfirm = true" />
       </div>
 
       <AppConfirmDialog
@@ -168,7 +182,7 @@
               <Button
                 label="Copy"
                 size="small"
-                severity="info"
+                severity="secondary"
                 outlined
                 icon="pi pi-copy"
                 @click="copyToClipboard(result.raw)"
@@ -445,7 +459,7 @@ function copyToClipboard(text: string) {
 .create-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
 @media (min-width: 1024px) {
@@ -458,15 +472,15 @@ function copyToClipboard(text: string) {
 .output-col {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.875rem;
   min-width: 0;
 }
 
 .card {
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 1rem;
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
 }
 
 .card-head {
@@ -478,15 +492,17 @@ function copyToClipboard(text: string) {
 
 .card-label {
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 1rem;
   display: block;
   margin-bottom: 0.5rem;
+  color: var(--p-text-color);
 }
 
 .section-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0 0 0.5rem;
+  color: var(--p-text-color);
 }
 
 .full-width {
@@ -501,12 +517,8 @@ function copyToClipboard(text: string) {
   font-family: ui-monospace, SFMono-Regular, monospace;
 }
 
-.large {
-  font-size: 1.125rem;
-}
-
 .tiny {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   opacity: 0.8;
 }
 
@@ -516,9 +528,15 @@ function copyToClipboard(text: string) {
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   margin: 0.25rem 0 0;
+}
+
+.add-btn-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.25rem;
 }
 
 .hint.inline {
@@ -549,9 +567,9 @@ function copyToClipboard(text: string) {
 }
 
 .tlv-title {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 600;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
   margin: 0;
 }
 
@@ -568,7 +586,7 @@ function copyToClipboard(text: string) {
   padding: 0.25rem 0.5rem;
   background: var(--p-content-background);
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: 0.9375rem;
 }
 
 .tag-name {
@@ -578,7 +596,10 @@ function copyToClipboard(text: string) {
 
 .action-row {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
 }
 
 .alert {
@@ -594,17 +615,17 @@ function copyToClipboard(text: string) {
 .alert-title {
   margin: 0 0 0.25rem;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 1rem;
 }
 
 .alert-text {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
 }
 
 .raw-msg {
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
   padding: 0.75rem;
   border-radius: var(--p-border-radius-md);
@@ -626,7 +647,7 @@ function copyToClipboard(text: string) {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .break-row {
@@ -642,7 +663,7 @@ function copyToClipboard(text: string) {
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
   gap: 1px;
-  font-size: 0.7rem;
+  font-size: 0.78125rem;
   font-family: ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -671,10 +692,11 @@ function copyToClipboard(text: string) {
 
 .empty-state {
   background: var(--p-content-background);
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 2rem;
+  border: 1px dashed var(--p-content-border-color);
+  border-radius: 10px;
+  padding: 1.5rem;
   text-align: center;
-  opacity: 0.5;
+  color: var(--p-text-muted-color);
+  font-size: 0.9375rem;
 }
 </style>

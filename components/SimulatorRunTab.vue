@@ -6,11 +6,11 @@
         <div class="conn-grid">
           <div class="field">
             <label class="lbl">Host</label>
-            <InputText v-model="host" :disabled="isRunning" class="full mono" />
+            <InputText v-model="host" :disabled="isRunning" size="small" class="full mono" />
           </div>
           <div class="field">
             <label class="lbl">Port</label>
-            <InputText :model-value="port" :disabled="isRunning" class="full mono"
+            <InputText :model-value="port" :disabled="isRunning" size="small" class="full mono"
               @update:model-value="(v) => port = (v ?? '').replace(/[^0-9]/g, '').slice(0, 5)" />
           </div>
         </div>
@@ -43,15 +43,17 @@
             </div>
           </div>
           <div class="def-actions">
-            <Button label="Change File" size="small" text severity="secondary"
+            <Button label="Change File" size="small" severity="secondary" outlined
+              icon="pi pi-folder-open"
               :disabled="isRunning" @click="fileInputEl?.click()" />
-            <Button label="Design New" size="small" text severity="secondary"
+            <Button label="Design New" size="small" severity="secondary" outlined
+              icon="pi pi-pencil"
               :disabled="isRunning" @click="emit('switchToDesign')" />
           </div>
         </template>
         <template v-else>
-          <Button label="Load Definition File (.json)" severity="secondary" text class="full" @click="fileInputEl?.click()" />
-          <Button label="Or design a new simulation" severity="info" text class="full" @click="emit('switchToDesign')" />
+          <Button label="Load Definition File (.json)" size="small" severity="secondary" outlined icon="pi pi-upload" class="full" @click="fileInputEl?.click()" />
+          <Button label="Or design a new simulation" size="small" text class="full" @click="emit('switchToDesign')" />
         </template>
         <p v-if="loadError" class="err">{{ loadError }}</p>
         <input ref="fileInputEl" type="file" accept=".json" style="display: none" @change="handleLoadFile" >
@@ -62,12 +64,14 @@
       <Button
         v-if="!isRunning"
         :label="connecting ? 'Connecting...' : 'Start'"
+        size="small"
+        icon="pi pi-play"
         :disabled="!definition || connecting"
         :loading="connecting"
         class="ctrl-btn"
         @click="handleStart"
       />
-      <Button v-else label="Stop" severity="danger" class="ctrl-btn" @click="stop" />
+      <Button v-else label="Stop" size="small" icon="pi pi-stop" severity="danger" class="ctrl-btn" @click="stop" />
 
       <div class="ctrl-progress">
         <div v-if="isRunning || status === 'complete' || status === 'stopped'" class="progress-wrap">
@@ -83,13 +87,16 @@
       <Button
         v-if="(status === 'complete' || status === 'stopped') && definition"
         label="Download Report"
+        size="small"
         severity="secondary"
+        outlined
         icon="pi pi-download"
         @click="onDownloadReport"
       />
       <Button
         v-if="status === 'complete' || status === 'stopped' || status === 'error'"
         label="Clear Results"
+        size="small"
         text
         severity="secondary"
         @click="reset"
@@ -561,7 +568,7 @@ function onDownloadReport() {
 }
 
 .section-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0 0 0.75rem;
 }
@@ -571,7 +578,7 @@ function onDownloadReport() {
 .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
 }
 
@@ -591,7 +598,7 @@ function onDownloadReport() {
 }
 
 .lbl {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
 }
 
@@ -605,7 +612,7 @@ function onDownloadReport() {
 
 .def-name {
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   margin: 0 0 0.5rem;
 }
 
@@ -613,7 +620,7 @@ function onDownloadReport() {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.25rem 1rem;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
 }
 
 .def-actions {
@@ -623,7 +630,7 @@ function onDownloadReport() {
 
 .err {
   color: var(--p-red-500);
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   margin-top: 0.5rem;
 }
 
@@ -657,7 +664,7 @@ function onDownloadReport() {
 .progress-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 0.7rem;
+  font-size: 0.78125rem;
 }
 
 .stat-row {
@@ -701,13 +708,13 @@ function onDownloadReport() {
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
 }
 
 .data-table thead tr {
   border-bottom: 1px solid var(--p-content-border-color);
   color: var(--p-text-muted-color);
-  font-size: 0.7rem;
+  font-size: 0.78125rem;
 }
 
 .data-table th {
@@ -737,7 +744,7 @@ function onDownloadReport() {
 }
 
 .bar-label {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   width: 5rem;
   text-align: right;
@@ -768,7 +775,7 @@ function onDownloadReport() {
 }
 
 .bar-meta {
-  font-size: 0.7rem;
+  font-size: 0.78125rem;
   font-family: ui-monospace, SFMono-Regular, monospace;
   color: var(--p-text-muted-color);
   width: 4rem;
@@ -782,7 +789,7 @@ function onDownloadReport() {
   justify-content: space-between;
   background: transparent;
   border: none;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--p-text-color);
   cursor: pointer;

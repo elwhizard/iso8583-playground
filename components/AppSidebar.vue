@@ -145,9 +145,10 @@ function selectTab(tab: TabId) {
 }
 
 .sidebar-header {
-  padding: 1.25rem 1rem;
+  padding: 0.875rem 0.75rem;
   display: flex;
   justify-content: flex-start;
+  border-bottom: 1px solid var(--p-content-border-color);
 }
 
 .sidebar-header.centered {
@@ -178,11 +179,11 @@ function selectTab(tab: TabId) {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.78125rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--p-text-muted-color);
 }
 
@@ -207,15 +208,16 @@ function selectTab(tab: TabId) {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.625rem;
   padding: 0.5rem 0.75rem;
-  border-radius: var(--p-border-radius-md);
+  border-radius: 6px;
   border: none;
   background: transparent;
   color: var(--p-text-color);
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   text-align: left;
+  transition: background-color 0.15s, color 0.15s;
 }
 
 .nav-item.collapsed {
@@ -223,12 +225,22 @@ function selectTab(tab: TabId) {
 }
 
 .nav-item:hover {
-  background: var(--p-content-hover-background);
+  background: color-mix(in srgb, var(--p-primary-color) 10%, transparent);
+  color: var(--p-text-color);
 }
 
 .nav-item.active {
   background: var(--p-primary-color);
   color: var(--p-primary-contrast-color);
+}
+
+.nav-item.active:hover {
+  background: var(--p-primary-hover-color, var(--p-primary-color));
+  color: var(--p-primary-contrast-color);
+}
+
+.nav-item > i {
+  font-size: 0.9375rem;
 }
 
 .nav-item-label {

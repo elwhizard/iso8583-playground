@@ -174,7 +174,7 @@ function onEscape() {
   gap: 0.375rem;
   padding: 0.25rem 0.5rem;
   border-radius: 4px;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
   border: 1px solid transparent;
   transition: background-color 0.25s, border-color 0.25s;
@@ -199,7 +199,7 @@ function onEscape() {
   border: none;
   background: transparent;
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   cursor: default;
   flex-shrink: 0;
@@ -223,7 +223,7 @@ function onEscape() {
   width: 2.75rem;
   flex-shrink: 0;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .accent-blue,
@@ -258,7 +258,7 @@ function onEscape() {
 
 .name-line {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   color: var(--p-text-muted-color);
   white-space: nowrap;
   overflow: hidden;
@@ -267,7 +267,7 @@ function onEscape() {
 
 .meta-line {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   opacity: 0.6;
   white-space: nowrap;
@@ -284,7 +284,7 @@ function onEscape() {
   background: var(--p-content-background);
   color: var(--p-text-color);
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   outline: none;
 }
 
@@ -296,7 +296,7 @@ function onEscape() {
   flex: 1;
   min-width: 0;
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   color: var(--p-text-color);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -310,9 +310,9 @@ function onEscape() {
 .tlv-badge {
   display: inline-block;
   font-family: var(--p-font-family);
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 500;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
   margin-right: 0.25rem;
 }
 
@@ -348,12 +348,12 @@ function onEscape() {
   cursor: pointer;
   border-radius: 4px;
   padding: 0.125rem 0.375rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .done-btn {
   background: color-mix(in srgb, var(--p-content-background) 86%, var(--p-text-color) 14%);
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-color);
 }
 
@@ -377,7 +377,7 @@ function onEscape() {
   margin-left: 1.75rem;
   margin-right: 0.5rem;
   padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   border-left: 2px solid var(--p-content-border-color);
   display: flex;
   flex-direction: column;

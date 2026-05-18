@@ -42,20 +42,20 @@ const errors = computed(() => parsed.value.errors);
 }
 
 .title {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 600;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
 }
 
 .tlv-row {
   display: flex;
   gap: 0.375rem;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
 }
 
 .tag {
   font-weight: 600;
-  color: var(--p-cyan-500);
+  color: var(--p-primary-color);
 }
 
 .tag-name {
@@ -78,7 +78,7 @@ const errors = computed(() => parsed.value.errors);
 }
 
 .error {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-red-500);
   margin: 0;
 }

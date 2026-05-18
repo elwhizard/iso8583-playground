@@ -65,9 +65,10 @@
           </div>
           <Button
             size="small"
-            severity="info"
-            text
-            :label="showAddDE ? 'Cancel' : '+ Add Element'"
+            :severity="showAddDE ? 'secondary' : undefined"
+            :outlined="showAddDE"
+            :icon="showAddDE ? 'pi pi-times' : 'pi pi-plus'"
+            :label="showAddDE ? 'Cancel' : 'Add Element'"
             @click="showAddDE = !showAddDE"
           />
         </div>
@@ -79,12 +80,14 @@
             option-label="label"
             option-value="id"
             filter
+            size="small"
             class="full"
           />
           <InputText
             v-model="addDEValue"
             :placeholder="`Enter value for DE${addSelectedDE}`"
             :maxlength="definition.definitions[addSelectedDE]?.maxLength"
+            size="small"
             class="full mono"
             @keydown.enter="addDEValue && addElement()"
           />
@@ -121,13 +124,22 @@
 
       <div class="action-row">
         <Button
+          label="Reset"
+          size="small"
+          severity="secondary"
+          outlined
+          class="reset-btn"
+          @click="handleReset"
+        />
+        <Button
           :label="sending ? 'Sending...' : 'Send Message'"
+          size="small"
+          icon="pi pi-send"
           :disabled="!message.trim() || !host || !port || sending"
           :loading="sending"
-          class="flex-1 send-btn"
+          class="send-btn"
           @click="handleSend"
         />
-        <Button label="Reset" text severity="secondary" class="reset-btn" @click="handleReset" />
       </div>
     </div>
 
@@ -553,12 +565,12 @@ function onBlurCancel() {
 .card {
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 1rem;
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
 }
 
 .edit-card {
-  border-color: color-mix(in srgb, var(--p-cyan-500) 30%, transparent);
+  border-color: color-mix(in srgb, var(--p-primary-color) 30%, transparent);
 }
 
 .card-head {
@@ -570,27 +582,29 @@ function onBlurCancel() {
 
 .card-label {
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 1rem;
   display: block;
   margin-bottom: 0.5rem;
+  color: var(--p-text-color);
 }
 
 .sub-label {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   display: block;
   margin-bottom: 0.25rem;
 }
 
 .section-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   margin: 0;
+  color: var(--p-text-color);
 }
 
 .mti-hint {
-  font-size: 0.75rem;
-  color: var(--p-cyan-500);
+  font-size: 0.78125rem;
+  color: var(--p-primary-color);
   font-family: ui-monospace, SFMono-Regular, monospace;
   margin: 0.125rem 0 0;
 }
@@ -608,7 +622,7 @@ function onBlurCancel() {
 }
 
 .small {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .break {
@@ -620,7 +634,7 @@ function onBlurCancel() {
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   margin: 0.25rem 0 0;
 }
@@ -654,10 +668,10 @@ function onBlurCancel() {
 
 .add-form {
   margin-bottom: 0.75rem;
-  padding: 0.75rem;
+  padding: 0.625rem 0.75rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
-  border: 1px solid color-mix(in srgb, var(--p-cyan-500) 30%, transparent);
-  border-radius: var(--p-border-radius-md);
+  border: 1px solid color-mix(in srgb, var(--p-primary-color) 30%, transparent);
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -665,18 +679,18 @@ function onBlurCancel() {
 
 .action-row {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
 }
 
 .send-btn {
-  padding-block: 0.75rem;
   font-weight: 600;
 }
 
 .reset-btn {
-  padding-block: 0.75rem;
-  font-weight: 600;
-  padding-inline: 1.25rem;
+  font-weight: 500;
 }
 
 .stack {
@@ -712,7 +726,7 @@ function onBlurCancel() {
   display: grid;
   grid-template-columns: repeat(16, minmax(0, 1fr));
   gap: 1px;
-  font-size: 0.7rem;
+  font-size: 0.78125rem;
   font-family: ui-monospace, SFMono-Regular, monospace;
   margin-top: 0.5rem;
 }
@@ -737,7 +751,7 @@ function onBlurCancel() {
 
 .raw-msg {
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
   padding: 0.75rem;
   border-radius: var(--p-border-radius-md);

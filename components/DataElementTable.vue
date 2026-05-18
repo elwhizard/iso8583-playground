@@ -159,7 +159,7 @@ function emitCommitIntent() { emit("commitIntent"); }
 }
 
 .det-header {
-  font-size: 0.625rem;
+  font-size: 0.78125rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -229,7 +229,7 @@ function emitCommitIntent() { emit("commitIntent"); }
 .dot-similarDEs { background: var(--p-surface-400); }
 
 .section-label {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 600;
 }
 
@@ -238,7 +238,7 @@ function emitCommitIntent() { emit("commitIntent"); }
 .label-similarDEs { color: var(--p-text-muted-color); }
 
 .empty {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-style: italic;
   color: var(--p-text-muted-color);
   padding: 0.125rem 0 0.125rem 2.25rem;

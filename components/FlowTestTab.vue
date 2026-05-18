@@ -7,16 +7,16 @@
         <div class="conn-grid">
           <div class="field">
             <label class="lbl">Host</label>
-            <InputText v-model="host" :disabled="running" class="full mono" />
+            <InputText v-model="host" :disabled="running" size="small" class="full mono" />
           </div>
           <div class="field">
             <label class="lbl">Port</label>
-            <InputText :model-value="port" :disabled="running" class="full mono"
+            <InputText :model-value="port" :disabled="running" size="small" class="full mono"
               @update:model-value="(v) => port = (v ?? '').replace(/[^0-9]/g, '').slice(0, 5)" />
           </div>
           <div class="field">
             <label class="lbl">RTT (ms)</label>
-            <InputText :model-value="rttMs" :disabled="running" class="full mono"
+            <InputText :model-value="rttMs" :disabled="running" size="small" class="full mono"
               @update:model-value="(v) => rttMs = (v ?? '').replace(/[^0-9]/g, '')" />
           </div>
         </div>
@@ -31,7 +31,7 @@
             placeholder="Paste a raw ISO 8583 message to extract data elements..."
             @input="rawImportError = null" />
           <div class="row">
-            <Button size="small" severity="info" label="Parse & Import"
+            <Button size="small" severity="secondary" label="Parse & Import"
               :disabled="!rawImport.trim()" @click="handleRawImport" />
             <p v-if="rawImportError" class="err">{{ rawImportError }}</p>
           </div>
@@ -46,6 +46,7 @@
             option-value="id"
             :disabled="selectableElements.length === 0"
             filter
+            size="small"
             class="full"
           />
           <div class="row">
@@ -53,6 +54,7 @@
               v-model="deValue"
               :maxlength="definition.definitions[selectedDE]?.maxLength"
               :placeholder="`Value for DE${selectedDE}`"
+              size="small"
               class="flex-1 mono"
               @keydown.enter="deValue && addElement()"
             />
@@ -114,7 +116,7 @@
                 :maxlength="definition.definitions[followUpSelectedDE]?.maxLength"
                 @keydown.enter="followUpDeValue && addFollowUpElement()"
               />
-              <Button size="small" severity="info" label="Add"
+              <Button size="small" label="Add"
                 :disabled="!followUpDeValue" @click="addFollowUpElement" />
             </div>
           </div>
@@ -138,7 +140,7 @@
             <span>Conditions ({{ conditions.length }})</span>
             <i :class="['pi', showConditions ? 'pi-chevron-up' : 'pi-chevron-down']" />
           </button>
-          <Button size="small" severity="info" label="+ Add Condition"
+          <Button size="small" icon="pi pi-plus" label="Add Condition"
             :disabled="conditions.length >= 10" @click="addCondition" />
         </div>
         <p class="hint" style="margin-top: 0.25rem">
@@ -217,13 +219,20 @@
 
       <div class="action-row">
         <Button
+          label="Reset"
+          size="small"
+          severity="secondary"
+          outlined
+          @click="handleReset"
+        />
+        <Button
           :label="running ? 'Running...' : 'Run Flow Test'"
+          size="small"
+          icon="pi pi-play"
           :disabled="elements0100.length === 0 || running"
           :loading="running"
-          class="flex-1"
           @click="handleRun"
         />
-        <Button label="Reset" severity="secondary" outlined @click="handleReset" />
       </div>
     </div>
 
@@ -725,8 +734,8 @@ function handleReset() {
 .card {
   background: var(--p-content-background);
   border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 1rem;
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
 }
 
 .card-head {
@@ -737,13 +746,14 @@ function handleReset() {
 }
 
 .section-title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.625rem;
+  color: var(--p-text-color);
 }
 
 .sub-title {
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   font-weight: 600;
   margin: 0.5rem 0 0.25rem;
 }
@@ -751,7 +761,7 @@ function handleReset() {
 .conn-grid {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 .field {
@@ -759,6 +769,7 @@ function handleReset() {
   flex-direction: column;
   gap: 0.25rem;
   margin-top: 0.5rem;
+  min-width: 0;
 }
 
 .field:first-child {
@@ -766,18 +777,19 @@ function handleReset() {
 }
 
 .lbl {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
+  font-weight: 500;
 }
 
 .full { width: 100%; }
 .flex-1 { flex: 1; }
 .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
-.small { font-size: 0.8rem; }
-.accent { color: var(--p-cyan-500); }
+.small { font-size: 0.78125rem; }
+.accent { color: var(--p-primary-color); font-weight: 600; }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   margin: 0;
 }
@@ -796,15 +808,15 @@ function handleReset() {
 
 .raw-import {
   margin-top: 0;
-  border: 1px dashed var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  padding: 0.75rem;
+  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
+  border-radius: 8px;
+  padding: 0.625rem 0.75rem;
   margin-bottom: 0.75rem;
 }
 
 .err {
   color: var(--p-red-500);
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
 }
 
 .elements-block {
@@ -818,7 +830,7 @@ function handleReset() {
   justify-content: space-between;
   background: transparent;
   border: none;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   color: var(--p-text-color);
   cursor: pointer;
@@ -849,7 +861,7 @@ function handleReset() {
   padding: 0.375rem 0.5rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
   border-radius: 4px;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 
 .conditions-list {
@@ -876,7 +888,7 @@ function handleReset() {
 }
 
 .cond-arrow {
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   color: var(--p-text-muted-color);
   font-weight: 600;
 }
@@ -888,14 +900,17 @@ function handleReset() {
 
 .action-row {
   display: flex;
-  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
 }
 
 .stats-summary {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 0.5rem 1rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   margin-bottom: 0.75rem;
 }
 
@@ -934,12 +949,12 @@ function handleReset() {
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
 }
 
 .step-dot {
-  font-size: 0.5rem;
+  font-size: 0.78125rem;
   margin-right: 0.5rem;
   color: var(--p-primary-color);
 }
@@ -953,7 +968,7 @@ function handleReset() {
 
 .raw-msg {
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.8rem;
+  font-size: 0.78125rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
   padding: 0.5rem;
   border-radius: 4px;

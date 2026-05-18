@@ -72,7 +72,7 @@ function onCancel() {
 <style scoped>
 .confirm-message {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: var(--p-text-muted-color);
   line-height: 1.5;
 }
