@@ -8,6 +8,7 @@ vi.mock("net", () => {
   };
 });
 
+// eslint-disable-next-line import/first
 import { TcpConnectionPool } from "./tcp-pool";
 
 function createMockSocket() {
@@ -140,6 +141,93 @@ describe("TcpConnectionPool", () => {
     const pool = new TcpConnectionPool("127.0.0.1", 4634, 1, 100);
     pool.destroy();
     await expect(pool.sendAndReceive(Buffer.from("test"))).rejects.toThrow("Pool is destroyed");
+  });
+
+  it("sendOnNewSocket rejects on RTT exceeded", async () => {
+    vi.useFakeTimers();
+    const pool = new TcpConnectionPool("127.0.0.1", 4634, 1, 100);
+    const initialSocket = sockets[0];
+
+    // First request consumes the pool slot
+    const p1 = pool.sendAndReceive(Buffer.from("first"));
+    initialSocket.emit("connect");
+
+    // Second request overflows → sendOnNewSocket
+    const p2 = pool.sendAndReceive(Buffer.from("second"));
+
+    // Advance past rttMs to trigger RTT exceeded
+    vi.advanceTimersByTime(101);
+
+    await expect(p2).rejects.toThrow("RTT exceeded: 100ms");
+    vi.useRealTimers();
+    pool.destroy();
+  });
+
+  it("sendOnNewSocket rejects on socket idle timeout via overflow", async () => {
+    const pool = new TcpConnectionPool("127.0.0.1", 4634, 1, 100);
+    const initialSocket = sockets[0];
+
+    // First request consumes the pool slot
+    const p1 = pool.sendAndReceive(Buffer.from("first"));
+    initialSocket.emit("connect");
+
+    // Second request overflows → sendOnNewSocket
+    const p2 = pool.sendAndReceive(Buffer.from("second"));
+
+    // The overflow socket is the latest one
+    const overflowSocket = sockets[sockets.length - 1];
+    overflowSocket.emit("connect");
+    overflowSocket.emit("timeout");
+
+    await expect(p2).rejects.toThrow("Socket idle timeout");
+    pool.destroy();
+  });
+
+  it("sendOnNewSocket resolves with data via tryResolve when full message arrives", async () => {
+    const pool = new TcpConnectionPool("127.0.0.1", 4634, 1, 100);
+    const initialSocket = sockets[0];
+
+    // First request consumes the pool slot
+    const p1 = pool.sendAndReceive(Buffer.from("first"));
+    initialSocket.emit("connect");
+
+    // Second request overflows → sendOnNewSocket
+    const p2 = pool.sendAndReceive(Buffer.from("second"));
+
+    const overflowSocket = sockets[sockets.length - 1];
+    overflowSocket.emit("connect");
+
+    const responseBody = "hello world";
+    const header = Buffer.from(String(responseBody.length).padStart(4, "0"), "ascii");
+    overflowSocket.emit("data", Buffer.concat([header, Buffer.from(responseBody, "ascii")]));
+
+    const result = await p2;
+    // sendOnNewSocket resolves with the full raw response including 4-byte header
+    expect(result.raw).toBe("0011hello world");
+    pool.destroy();
+  });
+
+  it("sendOnNewSocket ignores invalid header and eventually hits RTT timeout", async () => {
+    vi.useFakeTimers();
+    const pool = new TcpConnectionPool("127.0.0.1", 4634, 1, 100);
+    const initialSocket = sockets[0];
+
+    const p1 = pool.sendAndReceive(Buffer.from("first"));
+    initialSocket.emit("connect");
+
+    const p2 = pool.sendAndReceive(Buffer.from("second"));
+    const overflowSocket = sockets[sockets.length - 1];
+    overflowSocket.emit("connect");
+
+    // Send garbage header that is NaN — tryResolve returns early (covered line 104)
+    overflowSocket.emit("data", Buffer.from("xxxx", "ascii"));
+
+    // Advance past rttMs to trigger RTT timeout
+    vi.advanceTimersByTime(101);
+
+    await expect(p2).rejects.toThrow("RTT exceeded: 100ms");
+    vi.useRealTimers();
+    pool.destroy();
   });
 
   it("destroy cleans up all sockets", () => {

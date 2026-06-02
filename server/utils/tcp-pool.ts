@@ -52,7 +52,7 @@ export class TcpConnectionPool {
   async sendAndReceive(payload: Buffer): Promise<{ raw: string; responseTime: number }> {
     if (this.destroyed) throw new Error("Pool is destroyed");
 
-    let conn = this.getAvailable();
+    const conn = this.getAvailable();
     if (!conn) {
       return this.sendOnNewSocket(payload);
     }
@@ -108,7 +108,7 @@ export class TcpConnectionPool {
         }
       };
 
-      socket.on("data", (chunk) => {
+      socket.on("data", (chunk: Buffer) => {
         responseData = Buffer.concat([responseData, chunk]);
         tryResolve();
       });
@@ -174,7 +174,7 @@ export class TcpConnectionPool {
       socket.removeAllListeners("timeout");
       socket.removeAllListeners("error");
 
-      socket.on("data", (chunk) => {
+      socket.on("data", (chunk: Buffer) => {
         responseData = Buffer.concat([responseData, chunk]);
         tryResolve();
       });

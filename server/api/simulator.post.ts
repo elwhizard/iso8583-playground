@@ -1,8 +1,8 @@
 import { Worker } from "node:worker_threads";
 import path from "node:path";
-import type { SimulatorDefinition, WorkerOutMessage } from "@/lib/simulator-types";
-import type { DataElementDef } from "@/lib/iso8583-definitions";
-import { buildWorkerConfig } from "@/lib/sse-utils";
+import type { SimulatorDefinition, WorkerOutMessage } from "#shared/utils/simulator-types";
+import type { DataElementDef } from "#shared/utils/iso8583-definitions";
+import { buildWorkerConfig } from "#shared/utils/sse-utils";
 
 interface SimulatorRequest {
   host: string;
@@ -95,7 +95,7 @@ export default defineEventHandler(async (event) => {
     }
   });
 
-  worker.on("error", (err) => {
+  worker.on("error", (err: Error) => {
     if (workerExited) return;
     workerExited = true;
     sendEvent("error", { message: `Worker error: ${err.message}`, fatal: true });

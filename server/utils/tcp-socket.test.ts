@@ -6,6 +6,7 @@ vi.mock("net", () => ({
   createConnection: vi.fn(),
 }));
 
+// eslint-disable-next-line import/first
 import { sendTcp, checkConnectivity } from "./tcp-socket";
 
 function createMockSocket() {
@@ -141,6 +142,17 @@ describe("sendTcp", () => {
     currentSocket.emit("end");
     const result = await promise;
     expect(result.headerLength).toBe(6);
+  });
+
+  it("ignores invalid header and does not resolve prematurely", async () => {
+    vi.useFakeTimers();
+    const promise = sendTcp("127.0.0.1", 4634, "testmsg", 100);
+    if (connectCallback) connectCallback();
+    // Send garbage first (NaN header) — tryResolve returns early (covered line 62)
+    currentSocket.emit("data", Buffer.from("xxxx", "ascii"));
+    // Advance past RTT timeout
+    vi.advanceTimersByTime(100);
+    await expect(promise).rejects.toThrow("Round trip time exceeded");
   });
 
   it("only resolves once even with multiple data events after completion", async () => {

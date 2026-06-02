@@ -1,1 +1,1 @@
-# iso8583-playground-nuxt
+# iso8583-playground

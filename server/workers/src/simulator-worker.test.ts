@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import type { WorkerOutMessage, SimulatorDefinition, SimulatorWorkerConfig } from "@/lib/simulator-types";
+import type { WorkerOutMessage, SimulatorDefinition, SimulatorWorkerConfig } from "#shared/utils/simulator-types";
 
 const { mockPort, mockSendAndReceive, postedMessages } = vi.hoisted(() => {
   const postedMessages: unknown[] = [];
@@ -161,7 +161,7 @@ describe("simulator-worker", () => {
   });
 
   it("emits error when pool creation fails", async () => {
-    const { TcpConnectionPool } = await import("@/server/utils/tcp-pool");
+    const { TcpConnectionPool } = await import("../../utils/tcp-pool");
     (TcpConnectionPool as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(function () {
       throw new Error("Connection refused");
     });
@@ -191,5 +191,84 @@ describe("simulator-worker", () => {
     const result = (completeMsgs[0] as { data: { totalFlowCompleted: number; totalSent: number } }).data;
     expect(result.totalFlowCompleted).toBeGreaterThanOrEqual(1);
     expect(mockSendAndReceive.mock.calls.length).toBeGreaterThan(result.totalSent);
+  });
+
+  it("tracks follow-up errors in errorCounts", async () => {
+    const config = makeConfig();
+    config.definition.responseFlow = {
+      enabled: true,
+      responseMti: "0110",
+      followUp: { mti: "0200", addOrChangeElements: [], autoGenFields: [] },
+    };
+
+    mockSendAndReceive
+      .mockResolvedValueOnce({ raw: "00220110000000000200000000", responseTime: 25 })
+      .mockRejectedValueOnce(new Error("ECONNRESET"));
+
+    mockPort.emit("message", { type: "start", config });
+    await waitForMessage("complete");
+
+    const progressMsgs = getMessages("progress");
+    expect(progressMsgs.length).toBeGreaterThan(0);
+    const p = (progressMsgs[progressMsgs.length - 1] as { data: Record<string, unknown> }).data;
+    const ec = p.errorCounts as Record<string, number>;
+    const hasReset = Object.keys(ec).some((k) => k.includes("reset"));
+    expect(hasReset).toBe(true);
+  });
+
+  it("applies autoGen fields in follow-up flow", async () => {
+    const config = makeConfig();
+    config.definition.autoGenFields = [
+      { deId: 11, strategy: "sequential", baseValue: "000001" },
+    ];
+    config.definition.responseFlow = {
+      enabled: true,
+      responseMti: "0110",
+      followUp: {
+        mti: "0200",
+        addOrChangeElements: [],
+        autoGenFields: [11],
+      },
+    };
+
+    mockPort.emit("message", { type: "start", config });
+    await waitForMessage("complete");
+
+    const completeMsgs = getMessages("complete");
+    const result = (completeMsgs[0] as { data: { totalFlowCompleted: number } }).data;
+    expect(result.totalFlowCompleted).toBeGreaterThanOrEqual(1);
+  });
+
+  it("tracks transaction errors in errorCounts when main request fails", async () => {
+    const config = makeConfig();
+    // First call (main request) fails
+    mockSendAndReceive.mockRejectedValueOnce(new Error("Connection refused"));
+
+    mockPort.emit("message", { type: "start", config });
+    await waitForMessage("complete");
+
+    const progressMsgs = getMessages("progress");
+    const p = (progressMsgs[progressMsgs.length - 1] as { data: Record<string, unknown> }).data;
+    const ec = p.errorCounts as Record<string, number>;
+    const hasError = Object.keys(ec).some((k) => k.includes("refused"));
+    expect(hasError).toBe(true);
+  });
+
+  it("handles rampup load profile and completes", async () => {
+    const config = makeConfig(0.05);
+    config.definition.loadParams = {
+      tps: 100,
+      durationMinutes: 0.05,
+      loadProfile: "rampup",
+      rampUpMinutes: 0.02,
+    };
+
+    mockPort.emit("message", { type: "start", config });
+    await waitForMessage("complete", 10000);
+
+    const completeMsgs = getMessages("complete");
+    expect(completeMsgs.length).toBeGreaterThanOrEqual(1);
+    const result = (completeMsgs[0] as { data: { peakTps: number } }).data;
+    expect(typeof result.peakTps).toBe("number");
   });
 });

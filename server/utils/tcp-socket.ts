@@ -66,7 +66,7 @@ export function sendTcp(
       }
     };
 
-    socket.on("data", (chunk) => {
+    socket.on("data", (chunk: Buffer) => {
       responseData = Buffer.concat([responseData, chunk]);
       tryResolve();
     });

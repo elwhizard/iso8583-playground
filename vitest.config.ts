@@ -5,9 +5,11 @@ import vue from "@vitejs/plugin-vue";
 export default defineConfig({
   plugins: [vue()],
   resolve: {
-    alias: {
-      "@": fileURLToPath(new URL("./", import.meta.url)),
-    },
+    alias: [
+      { find: /^#shared\//, replacement: fileURLToPath(new URL("./shared/", import.meta.url)) },
+      { find: /^@\/server/, replacement: fileURLToPath(new URL("./server", import.meta.url)) + "/" },
+      { find: "@", replacement: fileURLToPath(new URL("./app", import.meta.url)) },
+    ],
   },
   test: {
     environment: "happy-dom",

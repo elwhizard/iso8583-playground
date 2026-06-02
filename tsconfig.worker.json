@@ -11,18 +11,20 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
+      "#shared/*": ["./shared/*"],
       "@/*": ["./*"]
     },
     "types": ["node"]
   },
   "include": [
     "server/workers/src/**/*.ts",
-    "lib/iso8583.ts",
-    "lib/iso8583-definitions.ts",
-    "lib/field-generators.ts",
-    "lib/simulator-types.ts",
+    "shared/utils/**/*.ts",
     "server/utils/tcp-pool.ts",
     "server/utils/tcp-socket.ts"
   ],
-  "exclude": ["server/workers/src/**/*.test.ts", "node_modules"]
+  "exclude": [
+    "server/workers/src/**/*.test.ts",
+    "shared/utils/**/*.test.ts",
+    "node_modules"
+  ]
 }
