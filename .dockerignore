@@ -1,0 +1,31 @@
+# Dependencies & build artifacts — rebuilt inside the image
+node_modules
+.output
+.nuxt
+.data
+dist
+server/workers/dist
+
+# Tests / coverage
+coverage
+*.lcov
+
+# VCS & tooling
+.git
+.gitignore
+.github
+
+# Env & secrets (set these in the ECS task definition instead)
+.env
+.env.*
+
+# Editor / OS cruft
+.vscode
+.idea
+*.swp
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
