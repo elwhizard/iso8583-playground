@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import { definePreset } from "@primeuix/themes";
 import Aura from "@primeuix/themes/aura";
 
@@ -51,8 +50,8 @@ const AppPreset = definePreset(Aura, {
 });
 
 export default defineNuxtConfig({
-  compatibilityDate: "2025-01-01",
-  devtools: { enabled: true },
+  compatibilityDate: "2026-05-01",
+  devtools: { enabled: process.env.NODE_ENV === "dev" },
   ssr: true,
 
   modules: [
@@ -66,6 +65,11 @@ export default defineNuxtConfig({
   typescript: {
     strict: true,
     shim: false,
+    tsConfig: {
+      compilerOptions: {
+        noUncheckedIndexedAccess: false,
+      },
+    },
   },
 
   app: {
@@ -83,15 +87,11 @@ export default defineNuxtConfig({
     },
   },
 
-  alias: {
-    "@": fileURLToPath(new URL("./", import.meta.url)),
-  },
-
   runtimeConfig: {
     public: {
-      enableSend: "true",
-      enableSimulator: "true",
-      enableFlowTest: "true",
+      enableSend: true,
+      enableSimulator: true,
+      enableFlowTest: true,
     },
   },
 
@@ -109,7 +109,26 @@ export default defineNuxtConfig({
     },
   },
 
+  routeRules: {
+    "/**": {
+      headers: {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      },
+    },
+  },
+
   nitro: {
+    typescript: {
+      tsConfig: {
+        exclude: ["../server/workers"],
+        compilerOptions: {
+          noUncheckedIndexedAccess: false,
+        },
+      },
+    },
     serverAssets: [
       { baseName: "workers", dir: "server/workers" },
     ],

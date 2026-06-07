@@ -13,4 +13,5 @@ export default defineConfig({
   outExtension: () => ({ js: ".mjs" }),
   external: [],
   noExternal: [/.*/],
+  tsconfig: "tsconfig.worker.json",
 });

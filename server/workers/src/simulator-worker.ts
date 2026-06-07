@@ -1,7 +1,7 @@
 import { parentPort } from "worker_threads";
-import { generateMessage, parseMessage, type DataElementEntry } from "@/lib/iso8583";
-import { DATA_ELEMENTS, type DataElementDef } from "@/lib/iso8583-definitions";
-import { generateFieldValue } from "@/lib/field-generators";
+import { generateMessage, parseMessage, type DataElementEntry } from "#shared/utils/iso8583";
+import { DATA_ELEMENTS, type DataElementDef } from "#shared/utils/iso8583-definitions";
+import { generateFieldValue } from "#shared/utils/field-generators";
 import { TcpConnectionPool } from "@/server/utils/tcp-pool";
 import type {
   SimulatorDefinition,
@@ -10,7 +10,7 @@ import type {
   SimulatorResult,
   WorkerInMessage,
   WorkerOutMessage,
-} from "@/lib/simulator-types";
+} from "#shared/utils/simulator-types";
 
 if (!parentPort) {
   process.exit(1);

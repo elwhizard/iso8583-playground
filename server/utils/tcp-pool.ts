@@ -1,8 +1,6 @@
 import * as net from "net";
 import { performance } from "perf_hooks";
-
-const HEADER_SIZE = 4;
-const SOCKET_IDLE_TIMEOUT = 30_000;
+import { HEADER_SIZE, SOCKET_IDLE_TIMEOUT, MAX_RESPONSE_SIZE } from "./tcp-constants";
 
 interface PooledSocket {
   socket: net.Socket;
@@ -52,7 +50,7 @@ export class TcpConnectionPool {
   async sendAndReceive(payload: Buffer): Promise<{ raw: string; responseTime: number }> {
     if (this.destroyed) throw new Error("Pool is destroyed");
 
-    let conn = this.getAvailable();
+    const conn = this.getAvailable();
     if (!conn) {
       return this.sendOnNewSocket(payload);
     }
@@ -108,8 +106,12 @@ export class TcpConnectionPool {
         }
       };
 
-      socket.on("data", (chunk) => {
+      socket.on("data", (chunk: Buffer) => {
         responseData = Buffer.concat([responseData, chunk]);
+        if (responseData.length > MAX_RESPONSE_SIZE) {
+          finish(() => reject(new Error("Response exceeded maximum size")));
+          return;
+        }
         tryResolve();
       });
 
@@ -174,8 +176,17 @@ export class TcpConnectionPool {
       socket.removeAllListeners("timeout");
       socket.removeAllListeners("error");
 
-      socket.on("data", (chunk) => {
+      socket.on("data", (chunk: Buffer) => {
         responseData = Buffer.concat([responseData, chunk]);
+        if (responseData.length > MAX_RESPONSE_SIZE) {
+          if (!settled) {
+            settled = true;
+            clearTimeout(rttTimer);
+            cleanup();
+            reject(new Error("Response exceeded maximum size"));
+          }
+          return;
+        }
         tryResolve();
       });
 

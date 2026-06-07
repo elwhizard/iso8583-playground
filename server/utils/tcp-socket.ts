@@ -1,8 +1,6 @@
 import * as net from "net";
 import { performance } from "perf_hooks";
-
-const HEADER_SIZE = 4;
-const SOCKET_IDLE_TIMEOUT = 30_000;
+import { HEADER_SIZE, SOCKET_IDLE_TIMEOUT, MAX_RESPONSE_SIZE } from "./tcp-constants";
 
 export interface SendResult {
   raw: string;
@@ -66,8 +64,17 @@ export function sendTcp(
       }
     };
 
-    socket.on("data", (chunk) => {
+    socket.on("data", (chunk: Buffer) => {
       responseData = Buffer.concat([responseData, chunk]);
+      if (responseData.length > MAX_RESPONSE_SIZE) {
+        if (!resolved) {
+          resolved = true;
+          clearTimeout(rttTimer);
+          socket.destroy();
+          reject(new Error("Response exceeded maximum size"));
+        }
+        return;
+      }
       tryResolve();
     });
 

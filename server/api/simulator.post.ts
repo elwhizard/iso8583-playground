@@ -1,8 +1,9 @@
 import { Worker } from "node:worker_threads";
 import path from "node:path";
-import type { SimulatorDefinition, WorkerOutMessage } from "@/lib/simulator-types";
-import type { DataElementDef } from "@/lib/iso8583-definitions";
-import { buildWorkerConfig } from "@/lib/sse-utils";
+import type { SimulatorDefinition, WorkerOutMessage } from "#shared/utils/simulator-types";
+import type { DataElementDef } from "#shared/utils/iso8583-definitions";
+import { buildWorkerConfig } from "#shared/utils/sse-utils";
+import { WORKER_TERMINATE_GRACE_MS } from "../utils/tcp-constants";
 
 interface SimulatorRequest {
   host: string;
@@ -12,7 +13,8 @@ interface SimulatorRequest {
   customDefinitions?: Record<string, DataElementDef>;
 }
 
-const TERMINATE_GRACE_MS = 2000;
+const MAX_CONCURRENT_WORKERS = parseInt(process.env.MAX_CONCURRENT_WORKERS || "20", 10);
+let activeWorkers = 0;
 
 function resolveWorkerPath(): string {
   return path.resolve(process.cwd(), "server/workers/dist/simulator-worker.mjs");
@@ -74,14 +76,21 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  if (activeWorkers >= MAX_CONCURRENT_WORKERS) {
+    setResponseStatus(event, 503);
+    return { error: "Too many concurrent simulations. Try again later." };
+  }
+
   let worker: Worker;
   try {
     worker = new Worker(workerPath);
+    activeWorkers++;
   } catch (err) {
-    sendEvent("error", {
-      message: `Failed to start worker: ${err instanceof Error ? err.message : String(err)}`,
-      fatal: true,
-    });
+    const detail =
+      process.env.NODE_ENV === "prod"
+        ? "Internal error"
+        : `Failed to start worker: ${err instanceof Error ? err.message : String(err)}`;
+    sendEvent("error", { message: detail, fatal: true });
     endResponse();
     return;
   }
@@ -95,14 +104,19 @@ export default defineEventHandler(async (event) => {
     }
   });
 
-  worker.on("error", (err) => {
+  worker.on("error", (err: Error) => {
     if (workerExited) return;
     workerExited = true;
-    sendEvent("error", { message: `Worker error: ${err.message}`, fatal: true });
+    const workerMsg =
+      process.env.NODE_ENV === "prod"
+        ? "Simulation failed"
+        : `Worker error: ${err.message}`;
+    sendEvent("error", { message: workerMsg, fatal: true });
     endResponse();
   });
 
   worker.on("exit", (code) => {
+    activeWorkers--;
     if (workerExited) return;
     workerExited = true;
     if (code !== 0) {
@@ -122,7 +136,7 @@ export default defineEventHandler(async (event) => {
         worker.terminate();
         endResponse();
       }
-    }, TERMINATE_GRACE_MS);
+    }, WORKER_TERMINATE_GRACE_MS);
   });
 
   await new Promise<void>((resolve) => {
