@@ -10,6 +10,8 @@ vi.mock("net", () => {
 
 // eslint-disable-next-line import/first
 import { TcpConnectionPool } from "./tcp-pool";
+// eslint-disable-next-line import/first
+import { SOCKET_IDLE_TIMEOUT } from "./tcp-constants";
 
 function createMockSocket() {
   const socket = new EventEmitter() as EventEmitter & {
@@ -60,7 +62,7 @@ describe("TcpConnectionPool", () => {
   it("sets idle timeout and keepAlive on each socket", () => {
     const pool = new TcpConnectionPool("127.0.0.1", 4634, 2, 100);
     for (const s of sockets) {
-      expect(s.setTimeout).toHaveBeenCalledWith(30000);
+      expect(s.setTimeout).toHaveBeenCalledWith(SOCKET_IDLE_TIMEOUT);
       expect(s.setKeepAlive).toHaveBeenCalledWith(true);
     }
     pool.destroy();

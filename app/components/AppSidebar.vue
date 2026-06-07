@@ -83,11 +83,11 @@ const visibleCategories = computed<NavCategory[]>(() => {
   if (sendEnabled) {
     messaging.push({ name: "Send Message", icon: "pi pi-send", tab: "send" });
   }
+if (flowTestEnabled) {
+    messaging.push({ name: "Flow Test", icon: "pi pi-bolt", tab: "flowTest" });
+  }
   if (simulatorEnabled) {
     messaging.push({ name: "Simulator", icon: "pi pi-th-large", tab: "simulator" });
-  }
-  if (flowTestEnabled) {
-    messaging.push({ name: "Flow Test", icon: "pi pi-bolt", tab: "flowTest" });
   }
   return [
     { label: "Messaging", icon: "pi pi-comments", items: messaging },

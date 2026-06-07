@@ -51,7 +51,7 @@ const AppPreset = definePreset(Aura, {
 
 export default defineNuxtConfig({
   compatibilityDate: "2026-05-01",
-  devtools: { enabled: true },
+  devtools: { enabled: process.env.NODE_ENV === "dev" },
   ssr: true,
 
   modules: [
@@ -105,6 +105,17 @@ export default defineNuxtConfig({
           darkModeSelector: ".app-dark",
           cssLayer: false,
         },
+      },
+    },
+  },
+
+  routeRules: {
+    "/**": {
+      headers: {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
       },
     },
   },

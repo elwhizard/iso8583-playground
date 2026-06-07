@@ -82,136 +82,169 @@
       </div>
 
       <div class="card">
-        <button class="collapsible-head" @click="showFollowUp = !showFollowUp">
-          <span>Follow-up 0200 (Add/Change Elements)</span>
-          <i :class="['pi', showFollowUp ? 'pi-chevron-up' : 'pi-chevron-down']" />
+        <button class="collapsible-head" @click="showRules = !showRules">
+          <span>0200 Rules ({{ rules.length }})</span>
+          <i :class="['pi', showRules ? 'pi-chevron-up' : 'pi-chevron-down']" />
         </button>
-        <div v-if="showFollowUp" class="collapsible-body">
+        <div v-if="showRules" class="collapsible-body">
           <div class="conn-grid">
             <div class="field">
-              <label class="lbl">Follow-up MTI</label>
-              <InputText :model-value="followUpMti" maxlength="4" class="full mono"
-                @update:model-value="(v) => followUpMti = (v ?? '').replace(/[^0-9]/g, '').slice(0, 4)" />
+              <label class="lbl">Base MTI</label>
+              <InputText :model-value="baseMti" maxlength="4" size="small" class="full mono"
+                @update:model-value="(v) => baseMti = (v ?? '').replace(/[^0-9]/g, '').slice(0, 4)" />
             </div>
             <div class="field">
               <label class="lbl">Delay (ms)</label>
-              <InputNumber v-model="delayMs" :min="0" :max="60000" class="full" />
+              <InputNumber v-model="delayMs" :min="0" :max="60000" size="small" class="full" />
             </div>
           </div>
 
-          <div class="field">
-            <label class="lbl">Field to Add/Change</label>
-            <div class="row">
-              <Select
-                v-model="followUpSelectedDE"
-                :options="followUpSelectableElements"
-                option-label="label"
-                option-value="id"
-                filter
-                size="small"
-                class="flex-1"
-              />
-              <InputText v-model="followUpDeValue" placeholder="Value" size="small"
-                class="fup-input mono"
-                :maxlength="definition.definitions[followUpSelectedDE]?.maxLength"
-                @keydown.enter="followUpDeValue && addFollowUpElement()"
-              />
-              <Button size="small" label="Add"
-                :disabled="!followUpDeValue" @click="addFollowUpElement" />
-            </div>
-          </div>
+          <p class="hint">
+            Rules run top-to-bottom on the 0110 response to build the 0200.
+            <span class="mono">Always</span> rules apply unconditionally;
+            <span class="mono">When</span> rules apply on match.
+          </p>
 
-          <div v-if="followUpChanges.length > 0" class="changes-list">
-            <div v-for="el in followUpChanges" :key="el.id" class="change-row">
-              <span>
-                <span class="mono accent">DE{{ el.id }}</span>
-                <span class="hint inline">({{ definition.definitions[el.id]?.name || "Unknown" }})</span>
-                <span class="mono"> = {{ el.value }}</span>
-              </span>
-              <Button size="small" text severity="danger" icon="pi pi-times" @click="removeFollowUpElement(el.id)" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <button class="collapsible-head" @click="showConditions = !showConditions">
-            <span>Conditions ({{ conditions.length }})</span>
-            <i :class="['pi', showConditions ? 'pi-chevron-up' : 'pi-chevron-down']" />
-          </button>
-          <Button size="small" icon="pi pi-plus" label="Add Condition"
-            :disabled="conditions.length >= 10" @click="addCondition" />
-        </div>
-        <p class="hint" style="margin-top: 0.25rem">
-          Apply rule: when DE in 0110 response matches a condition, set DE in 0200.
-        </p>
-        <div v-if="showConditions && conditions.length > 0" class="conditions-list">
-          <div v-for="cond in conditions" :key="cond.id" class="condition-card">
-            <div class="cond-grid">
+          <!-- Composer -->
+          <div class="rule-composer">
+            <span class="composer-title">{{ editingRuleId ? "Edit rule" : "Build rule" }}</span>
+            <div class="composer-row">
+              <span class="rule-chip">When</span>
               <Select
-                :model-value="cond.sourceDE"
-                :options="availableElements"
-                option-label="label"
-                option-value="id"
-                filter
-                size="small"
-                @update:model-value="(v) => updateCondition(cond.id, { sourceDE: v })"
-              />
-              <Select
-                :model-value="cond.operator"
+                v-model="draft.when"
                 :options="[
-                  { value: 'equals', label: '==' },
-                  { value: 'not-equals', label: '!=' },
+                  { value: 'always', label: 'Always' },
+                  { value: 'match', label: 'When…' },
                 ]"
                 option-label="label"
                 option-value="value"
                 size="small"
-                @update:model-value="(v) => updateCondition(cond.id, { operator: v })"
+                class="rule-when"
               />
-              <InputText
-                :model-value="cond.sourceValue"
-                placeholder="Value to match"
-                size="small"
-                class="mono"
-                @update:model-value="(v) => updateCondition(cond.id, { sourceValue: v ?? '' })"
-              />
-            </div>
-            <div class="cond-grid">
-              <span class="cond-arrow">⇒ Set</span>
+
+              <template v-if="draft.when === 'match'">
+                <Select
+                  :model-value="fieldToken(draft.sourceKind, draft.sourceDE)"
+                  :options="fieldOptions"
+                  option-label="label"
+                  option-value="value"
+                  filter
+                  size="small"
+                  class="rule-field"
+                  @update:model-value="(v) => setDraftField('source', v)"
+                />
+                <Select
+                  v-model="draft.operator"
+                  :options="[
+                    { value: 'equals', label: '==' },
+                    { value: 'not-equals', label: '!=' },
+                  ]"
+                  option-label="label"
+                  option-value="value"
+                  size="small"
+                  class="rule-op"
+                />
+                <InputText
+                  v-model="draft.sourceValue"
+                  placeholder="value"
+                  size="small"
+                  class="rule-val mono"
+                />
+              </template>
+
+              <span class="rule-chip">Set</span>
               <Select
-                :model-value="cond.targetDE"
-                :options="availableElements"
+                :model-value="fieldToken(draft.targetKind, draft.targetDE)"
+                :options="fieldOptions"
                 option-label="label"
-                option-value="id"
+                option-value="value"
                 filter
                 size="small"
-                @update:model-value="(v) => updateCondition(cond.id, { targetDE: v })"
+                class="rule-field"
+                @update:model-value="(v) => setDraftField('target', v)"
               />
+
               <Select
-                :model-value="cond.targetAction"
+                v-if="draft.when === 'match'"
+                v-model="draft.action"
                 :options="[
-                  { value: 'copy', label: 'Copy source value' },
                   { value: 'set', label: 'Set to' },
+                  { value: 'copy', label: 'Copy source' },
                 ]"
                 option-label="label"
                 option-value="value"
                 size="small"
-                @update:model-value="(v) => updateCondition(cond.id, { targetAction: v })"
+                class="rule-action"
               />
-            </div>
-            <div v-if="cond.targetAction === 'set'" class="cond-grid">
+              <span v-else class="rule-eq">=</span>
+
               <InputText
-                :model-value="cond.targetValue"
-                placeholder="Target value"
+                v-if="draft.when === 'always' || draft.action === 'set'"
+                v-model="draft.value"
+                placeholder="value"
                 size="small"
-                class="mono"
-                @update:model-value="(v) => updateCondition(cond.id, { targetValue: v ?? '' })"
+                class="rule-val mono"
               />
             </div>
-            <div class="cond-remove">
-              <Button size="small" text severity="danger" icon="pi pi-trash" label="Remove"
-                @click="removeCondition(cond.id)" />
+            <div class="composer-actions">
+              <Button v-if="editingRuleId" size="small" severity="secondary" outlined
+                label="Cancel" @click="cancelRuleEdit" />
+              <Button size="small"
+                :icon="editingRuleId ? 'pi pi-check' : 'pi pi-plus'"
+                :label="editingRuleId ? 'Save' : 'Add Rule'"
+                @click="saveDraft" />
+            </div>
+          </div>
+
+          <!-- Committed rules -->
+          <div v-if="rules.length > 0" class="rules-list">
+            <div
+              v-for="(rule, idx) in rules"
+              :key="rule.id"
+              class="rule-row"
+              :class="{ editing: editingRuleId === rule.id }"
+            >
+              <span class="rule-num">#{{ idx + 1 }}</span>
+              <span class="rule-text">
+                <template v-if="rule.when === 'always'">
+                  <span class="rule-chip">Always</span>
+                </template>
+                <template v-else>
+                  <span class="rule-chip">When</span>
+                  <span class="mono accent">{{ fieldLabel(rule.sourceKind, rule.sourceDE) }}</span>
+                  <span class="rule-op-text">{{ rule.operator === "equals" ? "==" : "!=" }}</span>
+                  <span class="mono">"{{ rule.sourceValue }}"</span>
+                </template>
+                <i class="pi pi-arrow-right rule-sep" />
+                <span class="rule-chip">Set</span>
+                <span class="mono accent">{{ fieldLabel(rule.targetKind, rule.targetDE) }}</span>
+                <span class="rule-eq">=</span>
+                <template v-if="rule.when === 'match' && rule.action === 'copy'">
+                  <span class="hint inline">copy source</span>
+                </template>
+                <template v-else>
+                  <span class="mono">"{{ rule.value }}"</span>
+                </template>
+              </span>
+              <span class="rule-actions">
+                <Button size="small" text icon="pi pi-pencil" @click="startEditRule(rule.id)" />
+                <Button size="small" text severity="danger" icon="pi pi-trash" @click="removeRule(rule.id)" />
+              </span>
+            </div>
+          </div>
+          <p v-else class="empty-rules">
+            No rules — output 0200 mirrors the 0100 template.
+          </p>
+
+          <div v-if="ruleWarnings.length > 0" class="rule-warnings">
+            <div
+              v-for="(w, i) in ruleWarnings"
+              :key="i"
+              class="rule-warn"
+              :class="w.severity"
+            >
+              <i :class="['pi', w.severity === 'dead' ? 'pi-exclamation-triangle' : 'pi-info-circle']" />
+              <span>{{ w.message }}</span>
             </div>
           </div>
         </div>
@@ -255,7 +288,7 @@
         </div>
 
         <div v-if="results.conditionsApplied.length > 0" class="conditions-applied">
-          <h4 class="sub-title">Conditions Applied</h4>
+          <h4 class="sub-title">Rules Applied</h4>
           <ul>
             <li v-for="(c, i) in results.conditionsApplied" :key="i" class="mono small">{{ c }}</li>
           </ul>
@@ -303,14 +336,14 @@
       </div>
 
       <div v-if="!results && !running && !error" class="empty-state">
-        <p>Build a 0100 request, optionally configure conditions/follow-up, then click "Run Flow Test"</p>
+        <p>Build a 0100 request, optionally add 0200 rules, then click "Run Flow Test"</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import {
   generateMessage,
   parseMessage,
@@ -321,14 +354,19 @@ import {
 import { sendTcpMessage, checkConnectivity } from "@/lib/tcp-service";
 import { useDefinitionStore } from "@/stores/definition";
 
-interface FlowCondition {
+interface FlowRule {
   id: string;
-  sourceDE: number;
+  // WHEN (condition)
+  when: "always" | "match";
+  sourceKind: "mti" | "de";
+  sourceDE: number; // used when sourceKind === "de"
   operator: "equals" | "not-equals";
   sourceValue: string;
-  targetDE: number;
-  targetAction: "copy" | "set";
-  targetValue?: string;
+  // SET (action)
+  targetKind: "mti" | "de";
+  targetDE: number; // used when targetKind === "de"
+  action: "copy" | "set"; // "copy" only meaningful when when === "match"
+  value: string; // used when action === "set"
 }
 
 type FlowStepName =
@@ -379,16 +417,12 @@ const rawImportError = ref<string | null>(null);
 const editingDE = ref<number | null>(null);
 const editOriginalValue = ref("");
 
-const followUpMti = ref("0200");
-const followUpChanges = ref<DataElementEntry[]>([]);
-const followUpSelectedDE = ref<number>(39);
-const followUpDeValue = ref("");
+const baseMti = ref("0200");
 const delayMs = ref(0);
-const showFollowUp = ref(true);
 
-const conditions = ref<FlowCondition[]>([]);
-const showConditions = ref(true);
-let conditionId = 0;
+const rules = ref<FlowRule[]>([]);
+const showRules = ref(true);
+let ruleId = 0;
 
 const running = ref(false);
 const currentStep = ref<FlowStepName | null>(null);
@@ -414,13 +448,28 @@ const selectableElements = computed(() => {
     }));
 });
 
-const followUpSelectableElements = computed(() => {
-  const used = new Set(followUpChanges.value.map((e) => e.id));
-  return Object.values(definition.definitions)
-    .filter((de) => !used.has(de.id))
-    .sort((a, b) => a.id - b.id)
-    .map((de) => ({ id: de.id, label: `DE${de.id} - ${de.name}` }));
-});
+// MTI + every DE as a single Select option list (MTI first).
+const fieldOptions = computed(() => [
+  { label: "MTI", value: "mti" },
+  ...availableElements.value.map((de) => ({
+    label: de.label,
+    value: `de:${de.id}`,
+  })),
+]);
+
+function fieldToken(kind: "mti" | "de", de: number): string {
+  return kind === "mti" ? "mti" : `de:${de}`;
+}
+
+function parseFieldToken(token: string): { kind: "mti" | "de"; de?: number } {
+  return token === "mti"
+    ? { kind: "mti" }
+    : { kind: "de", de: Number(token.slice(3)) };
+}
+
+function fieldLabel(kind: "mti" | "de", de: number): string {
+  return kind === "mti" ? "MTI" : `DE${de}`;
+}
 
 function addElement() {
   if (!deValue.value) return;
@@ -480,48 +529,115 @@ function handleRawImport() {
   rawImportError.value = "Failed to parse. Check that the raw ISO 8583 message is valid.";
 }
 
-function addFollowUpElement() {
-  if (!followUpDeValue.value) return;
-  const updated = [
-    ...followUpChanges.value,
-    { id: followUpSelectedDE.value, value: followUpDeValue.value },
-  ];
-  followUpChanges.value = updated;
-  followUpDeValue.value = "";
-  const used = new Set(updated.map((e) => e.id));
-  const next = Object.values(definition.definitions).find((de) => !used.has(de.id));
-  if (next) followUpSelectedDE.value = next.id;
-}
-
-function removeFollowUpElement(id: number) {
-  followUpChanges.value = followUpChanges.value.filter((e) => e.id !== id);
-}
-
-function addCondition() {
-  if (conditions.value.length >= 10) return;
-  conditions.value = [
-    ...conditions.value,
-    {
-      id: `cond-${++conditionId}`,
-      sourceDE: 39,
-      operator: "equals",
-      sourceValue: "",
-      targetDE: 39,
-      targetAction: "copy",
-      targetValue: "",
-    },
-  ];
-}
-
-function updateCondition(id: string, patch: Partial<FlowCondition>) {
-  conditions.value = conditions.value.map((c) =>
-    c.id === id ? { ...c, ...patch } : c,
+function nextUnusedDE(): number {
+  const used = new Set(
+    rules.value.filter((r) => r.targetKind === "de").map((r) => r.targetDE),
   );
+  const next = Object.values(definition.definitions).find((de) => !used.has(de.id));
+  return next ? next.id : 39;
 }
 
-function removeCondition(id: string) {
-  conditions.value = conditions.value.filter((c) => c.id !== id);
+function makeDraft(): Omit<FlowRule, "id"> {
+  return {
+    when: "always",
+    sourceKind: "de",
+    sourceDE: 39,
+    operator: "equals",
+    sourceValue: "",
+    targetKind: "de",
+    targetDE: nextUnusedDE(),
+    action: "set",
+    value: "",
+  };
 }
+
+const draft = reactive(makeDraft());
+const editingRuleId = ref<string | null>(null);
+
+function resetDraft() {
+  Object.assign(draft, makeDraft());
+}
+
+function setDraftField(slot: "source" | "target", token: string) {
+  const parsed = parseFieldToken(token);
+  if (slot === "source") {
+    draft.sourceKind = parsed.kind;
+    if (parsed.de !== undefined) draft.sourceDE = parsed.de;
+  } else {
+    draft.targetKind = parsed.kind;
+    if (parsed.de !== undefined) draft.targetDE = parsed.de;
+  }
+}
+
+function saveDraft() {
+  if (editingRuleId.value) {
+    const id = editingRuleId.value;
+    rules.value = rules.value.map((r) => (r.id === id ? { ...draft, id } : r));
+    editingRuleId.value = null;
+  } else {
+    rules.value = [...rules.value, { ...draft, id: `rule-${++ruleId}` }];
+  }
+  resetDraft();
+}
+
+function startEditRule(id: string) {
+  const rule = rules.value.find((r) => r.id === id);
+  if (!rule) return;
+  const { id: _omit, ...rest } = rule;
+  Object.assign(draft, rest);
+  editingRuleId.value = id;
+}
+
+function cancelRuleEdit() {
+  editingRuleId.value = null;
+  resetDraft();
+}
+
+function removeRule(id: string) {
+  rules.value = rules.value.filter((r) => r.id !== id);
+  if (editingRuleId.value === id) cancelRuleEdit();
+}
+
+// Non-blocking static analysis: flag rules that target the same field.
+// Rules run top-to-bottom, last write wins, and conditions read the 0110
+// response — so a rule is "dead" only when a LATER unconditional ("Always")
+// rule overwrites the same field every time.
+const ruleWarnings = computed(() => {
+  const warnings: { severity: "dead" | "overlap"; message: string }[] = [];
+  const groups = new Map<string, number[]>();
+  rules.value.forEach((r, i) => {
+    const key = r.targetKind === "mti" ? "mti" : `de:${r.targetDE}`;
+    const arr = groups.get(key) ?? [];
+    arr.push(i);
+    groups.set(key, arr);
+  });
+
+  for (const idxs of groups.values()) {
+    if (idxs.length < 2) continue;
+    const first = rules.value[idxs[0]];
+    const field = fieldLabel(first.targetKind, first.targetDE);
+
+    let lastAlwaysIdx = -1;
+    for (const i of idxs) if (rules.value[i].when === "always") lastAlwaysIdx = i;
+
+    for (const i of idxs.filter((i) => i < lastAlwaysIdx)) {
+      warnings.push({
+        severity: "dead",
+        message: `Rule #${i + 1} never applies — ${field} is unconditionally overwritten by the later "Always" rule #${lastAlwaysIdx + 1}.`,
+      });
+    }
+
+    const live = idxs.filter((i) => i >= lastAlwaysIdx);
+    if (live.length >= 2) {
+      const nums = live.map((i) => `#${i + 1}`).join(", ");
+      warnings.push({
+        severity: "overlap",
+        message: `${field} is set by rules ${nums} — later matches override earlier ones.`,
+      });
+    }
+  }
+  return warnings;
+});
 
 function toggleStep(key: string) {
   const next = new Set(expandedSteps.value);
@@ -530,26 +646,44 @@ function toggleStep(key: string) {
   expandedSteps.value = next;
 }
 
-function buildFlowElements(
+function buildFlow(
   base: DataElementEntry[],
-  changes: DataElementEntry[],
   parsed0110: ParsedMessage,
-): { elements: DataElementEntry[]; applied: string[] } {
+): { elements: DataElementEntry[]; mti: string; applied: string[] } {
   const map = new Map<number, string>();
   for (const el of base) map.set(el.id, el.value);
-  for (const el of changes) map.set(el.id, el.value);
+  let mti = baseMti.value;
 
   const applied: string[] = [];
-  for (const cond of conditions.value) {
-    const val = parsed0110.dataElements[cond.sourceDE];
-    if (val === undefined) continue;
-    const matches =
-      cond.operator === "equals" ? val === cond.sourceValue : val !== cond.sourceValue;
-    if (matches) {
-      const setVal = cond.targetAction === "copy" ? val : cond.targetValue || "";
-      map.set(cond.targetDE, setVal);
+  for (const rule of rules.value) {
+    const srcVal =
+      rule.sourceKind === "mti"
+        ? parsed0110.mti
+        : parsed0110.dataElements[rule.sourceDE];
+
+    let matches = rule.when === "always";
+    if (rule.when === "match") {
+      if (srcVal === undefined) continue;
+      matches =
+        rule.operator === "equals"
+          ? srcVal === rule.sourceValue
+          : srcVal !== rule.sourceValue;
+    }
+    if (!matches) continue;
+
+    const setVal =
+      rule.when === "match" && rule.action === "copy" ? srcVal ?? "" : rule.value;
+    if (rule.targetKind === "mti") mti = setVal;
+    else map.set(rule.targetDE, setVal);
+
+    const target = fieldLabel(rule.targetKind, rule.targetDE);
+    if (rule.when === "always") {
+      applied.push(`Always → Set ${target} = "${setVal}"`);
+    } else {
+      const source = fieldLabel(rule.sourceKind, rule.sourceDE);
+      const op = rule.operator === "equals" ? "==" : "!=";
       applied.push(
-        `DE${cond.sourceDE} ${cond.operator} "${cond.sourceValue}" → Set DE${cond.targetDE} = "${setVal}"`,
+        `${source} ${op} "${rule.sourceValue}" → Set ${target} = "${setVal}"`,
       );
     }
   }
@@ -557,7 +691,7 @@ function buildFlowElements(
   const elements = Array.from(map.entries())
     .map(([id, value]) => ({ id, value }))
     .sort((a, b) => a.id - b.id);
-  return { elements, applied };
+  return { elements, mti, applied };
 }
 
 function parsedToElements(parsed: ParsedMessage) {
@@ -629,15 +763,14 @@ async function handleRun() {
     }
 
     currentStep.value = "send-0200";
-    const { elements: elems0200, applied } = buildFlowElements(
+    const { elements: elems0200, mti: mti0200, applied } = buildFlow(
       elements0100.value,
-      followUpChanges.value,
       parsed0110 ??
         ({ mti: "", dataElements: {}, bitmap: "", bitmapBinary: "", raw: "", errors: [] } as ParsedMessage),
     );
     appliedConditions = applied;
 
-    const msg0200 = generateMessage(followUpMti.value, elems0200, "none", definition.definitions);
+    const msg0200 = generateMessage(mti0200, elems0200, "none", definition.definitions);
     steps.push({
       step: "send-0200",
       label: "Send 0200",
@@ -696,12 +829,11 @@ function handleReset() {
   elements0100.value = [];
   selectedDE.value = 2;
   deValue.value = "";
-  followUpMti.value = "0200";
-  followUpChanges.value = [];
-  followUpSelectedDE.value = 39;
-  followUpDeValue.value = "";
+  baseMti.value = "0200";
   delayMs.value = 0;
-  conditions.value = [];
+  rules.value = [];
+  editingRuleId.value = null;
+  resetDraft();
   results.value = null;
   error.value = null;
   expandedSteps.value = new Set();
@@ -844,58 +976,161 @@ function handleReset() {
   gap: 0.75rem;
 }
 
-.fup-input {
-  width: 8rem;
-}
-
-.changes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.change-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.375rem 0.5rem;
-  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
-  border-radius: 4px;
-  font-size: 0.9375rem;
-}
-
-.conditions-list {
-  margin-top: 0.75rem;
+.rules-list {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.condition-card {
-  padding: 0.75rem;
+.rule-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
+}
+
+.composer-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color);
+}
+
+.composer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.rule-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
   border: 1px solid var(--p-content-border-color);
   border-radius: var(--p-border-radius-md);
+  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
+}
+
+.rule-row.editing {
+  border-color: var(--p-primary-color);
+  box-shadow: 0 0 0 1px var(--p-primary-color);
+}
+
+.rule-num {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--p-text-muted-color);
+  flex-shrink: 0;
+  width: 1.5rem;
+}
+
+.rule-text {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.cond-grid {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 0.5rem;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9375rem;
+  min-width: 0;
 }
 
-.cond-arrow {
-  font-size: 0.78125rem;
+.rule-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.rule-sep {
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+  margin: 0 0.1rem;
+}
+
+.rule-op-text {
   color: var(--p-text-muted-color);
   font-weight: 600;
 }
 
-.cond-remove {
+.rule-chip {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color);
+}
+
+.rule-eq {
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+}
+
+.rule-when { width: 7rem; }
+.rule-field { flex: 1 1 9rem; min-width: 8rem; }
+.rule-op { width: 4.5rem; }
+.rule-action { width: 8rem; }
+.rule-val { width: 7rem; }
+
+.empty-rules {
+  font-size: 0.78125rem;
+  color: var(--p-text-muted-color);
+  margin: 0;
+  font-style: italic;
+}
+
+.rule-warnings {
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.rule-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  padding: 0.4rem 0.55rem;
+  border-radius: 6px;
+}
+
+.rule-warn i {
+  margin-top: 0.1rem;
+  flex-shrink: 0;
+}
+
+.rule-warn.dead {
+  background: color-mix(in srgb, var(--p-red-500) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-red-500) 28%, transparent);
+}
+
+.rule-warn.dead i {
+  color: var(--p-red-500);
+}
+
+.rule-warn.overlap {
+  background: color-mix(in srgb, var(--p-yellow-500) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-yellow-500) 30%, transparent);
+}
+
+.rule-warn.overlap i {
+  color: var(--p-yellow-600);
 }
 
 .action-row {

@@ -1,4 +1,5 @@
 import { sendTcp } from "../utils/tcp-socket";
+import { DEFAULT_RTT_MS } from "../utils/tcp-constants";
 
 interface SendRequest {
   host: string;
@@ -16,7 +17,7 @@ export default defineEventHandler(async (event) => {
     return { error: "Invalid JSON body" };
   }
 
-  const { host, port, message, rttMs = 100 } = body ?? ({} as SendRequest);
+  const { host, port, message, rttMs = DEFAULT_RTT_MS } = body ?? ({} as SendRequest);
 
   if (!host || !port || !message) {
     setResponseStatus(event, 400);
@@ -32,7 +33,12 @@ export default defineEventHandler(async (event) => {
     const result = await sendTcp(host, port, message, rttMs);
     return result;
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg =
+      process.env.NODE_ENV === "prod"
+        ? "Connection failed"
+        : err instanceof Error
+          ? err.message
+          : String(err);
     setResponseStatus(event, 502);
     return { error: msg };
   }

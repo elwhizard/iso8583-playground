@@ -1,11 +1,15 @@
 {
   "name": "iso8583-playground",
   "version": "0.1.0",
-  "private": true,
+  "homepage": "https://github.com/elwhizard/iso8583-playground",
   "author": {
     "name": "Elluis Invento",
     "email": "elluis@inven.to",
     "url": "https://devs.ph"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/elwhizard/iso8583-playground.git"
   },
   "scripts": {
     "build:workers": "tsup --config tsup.workers.config.ts",
@@ -15,7 +19,7 @@
     "preview": "nuxt preview",
     "start": "node .output/server/index.mjs",
     "postinstall": "nuxt prepare",
-    "prepare": "git config core.hooksPath .githooks || exit 0",
+    "prepare": "husky",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -24,8 +28,8 @@
   },
   "dependencies": {
     "@pinia/nuxt": "^0.11.3",
-    "@primevue/nuxt-module": "^4.5.5",
     "@primeuix/themes": "^1.0.0",
+    "@primevue/nuxt-module": "^4.5.5",
     "jszip": "^3.10.1",
     "markdown-it": "^14.1.0",
     "pinia": "^3.0.4",
@@ -43,6 +47,7 @@
     "@vue/test-utils": "^2.4.10",
     "eslint": "^10.4.0",
     "happy-dom": "^20.9.0",
+    "husky": "^9.1.7",
     "nuxt": "^4.4.6",
     "tsup": "^8.5.1",
     "typescript": "^6.0.3",

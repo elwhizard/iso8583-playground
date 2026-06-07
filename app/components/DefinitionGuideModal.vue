@@ -24,7 +24,28 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: [] }>();
 
-const md = new MarkdownIt({ html: true, linkify: true, breaks: false });
+const md = new MarkdownIt({ html: false, linkify: true, breaks: false });
+
+const defaultHeadingOpen =
+  md.renderer.rules.heading_open ||
+  ((tokens: any[], idx: number, options: any, _env: any, self: any) =>
+    self.renderToken(tokens, idx, options));
+
+md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
+  const token = tokens[idx];
+  if (token.tag === "h2") {
+    const inline = tokens[idx + 1];
+    if (inline?.children?.length) {
+      const text = inline.children.map((t: any) => t.content).join("");
+      const slug = text
+        .toLowerCase()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/\s+/g, "-");
+      token.attrSet("id", slug);
+    }
+  }
+  return defaultHeadingOpen(tokens, idx, options, env, self);
+};
 
 const guideContent = `
 # Custom Specification Guide
@@ -68,7 +89,7 @@ Overriding an existing element merges with the built-in definition (partial
 patches are fine). Adding a new element ID that doesn't exist in the base
 requires \`name\`, \`format\`, \`lengthType\`, and \`maxLength\`.
 
-<h2 id="format-types">Format Types</h2>
+## Format Types
 
 Format describes the character set of the field's value:
 
@@ -83,7 +104,7 @@ Format describes the character set of the field's value:
 The format is validated against the value on parse and used as a hint on build;
 unexpected characters are surfaced as warnings.
 
-<h2 id="length-types">Length Types</h2>
+## Length Types
 
 Length type controls how the parser determines how many characters a field
 occupies in the message:
