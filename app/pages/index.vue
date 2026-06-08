@@ -34,6 +34,9 @@
     <div v-show="sidebar.activeTab === 'customSpec'">
       <CustomSpecTab />
     </div>
+    <div v-show="sidebar.activeTab === 'converter'">
+      <ConverterTab />
+    </div>
 
     <DefinitionGuideModal :open="showGuide" @close="showGuide = false" />
   </div>
@@ -73,6 +76,10 @@ const tabMeta = {
   customSpec: {
     title: "Create Custom Specification",
     description: "Build ISO 8583 data element specifications and export as JSON",
+  },
+  converter: {
+    title: "ISO 8583 ↔ ISO 20022 Converter",
+    description: "Convert between ISO 8583 messages and ISO 20022 cain domain XML",
   },
 } as const;
 

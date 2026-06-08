@@ -6,7 +6,8 @@ export type TabId =
   | "send"
   | "simulator"
   | "customSpec"
-  | "flowTest";
+  | "flowTest"
+  | "converter";
 
 export const useSidebarStore = defineStore("sidebar", {
   state: () => ({

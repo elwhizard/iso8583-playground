@@ -7,6 +7,7 @@ This guide walks through common payment testing tasks with real examples. It ass
 - [Test an Authorization-to-Financial Flow](#test-an-authorization-to-financial-flow)
 - [Run a Load Test](#run-a-load-test)
 - [Create a Custom Specification](#create-a-custom-specification)
+- [Convert Between ISO 8583 and ISO 20022](#convert-between-iso-8583-and-iso-20022)
 - [Reference](#reference)
 - [Troubleshooting](#troubleshooting)
 
@@ -235,6 +236,65 @@ Custom specs are session-only &mdash; reloading the page reverts to built-in def
 
 ---
 
+## Convert Between ISO 8583 and ISO 20022
+
+Use this when you're testing interoperability with a counterparty that has migrated to ISO 20022, validating field-by-field mappings before a certification, or generating sample XML to share with a partner. The converter handles both directions and reports which data elements survive the round-trip intact, which lose detail, and which have no equivalent in the target standard.
+
+### 1. Pick a direction and family
+
+Open the **ISO 20022 Converter** tab (under "Tools" in the sidebar).
+
+- Set **Conversion Direction** to "ISO 8583 &rarr; ISO 20022" or the reverse.
+- Set **ISO 20022 Family**:
+  - **cain** &mdash; Acquirer &harr; Issuer (interbank interchange leg)
+  - **caaa** &mdash; Acceptor &harr; Acquirer (POS terminal traffic)
+  - **catp** &mdash; ATM (cash withdrawal cycle)
+
+On the reverse direction, the family is auto-detected from the XML namespace and root element &mdash; the selector only controls which **Load Sample** you get.
+
+### 2. Load a sample or paste your message
+
+Click **Load Sample** to populate the input with a realistic example for the selected family:
+
+| Family | Sample | Highlights |
+|---|---|---|
+| cain | $42.99 Visa coffee-shop authorization (MCC 5814, chip+PIN) | 17 data elements, attended POS, Brooklyn US |
+| caaa | $89.50 Mastercard contactless hardware-store auth (MCC 5251) | `Hdr`/`Body` envelope, contactless capability, Los Angeles US |
+| catp | $200.00 Visa ATM cash withdrawal from savings (MCC 6011) | `ATMId` block, unattended, processing code `011000` |
+
+Or paste your own raw hex (forward direction) or XML (reverse direction).
+
+### 3. Convert
+
+Click **Convert**. The right column populates with:
+
+- The output message &mdash; ISO 20022 XML or ISO 8583 raw hex
+- A **Mapping Report** with three categories
+- Any errors or warnings the converter raised
+
+### 4. Read the mapping report
+
+Every data element falls into one of three buckets:
+
+- **Mapped** (green) &mdash; fully converted, no information lost. DE 2 (PAN), DE 4 (Amount), DE 11 (STAN) are typical.
+- **Partial** (yellow) &mdash; converted, but the target format can't carry everything. DE 22 (POS Entry Mode) and DE 43 (Merchant Name/Location) are typical: their composite structure is split across multiple ISO 20022 elements with some detail dropped on the floor.
+- **Unmapped** (gray) &mdash; no equivalent in the target standard. DE 52 (PIN Data) and DE 60-63 (private/network-specific) are typical; the converter explains why each one was skipped.
+
+A clean round-trip across cain looks like ~12-14 mapped, 2-3 partial, and 0-3 unmapped depending on which DEs your message uses.
+
+### 5. Copy or download the output
+
+Use **Copy** to put the output on your clipboard. Use **Download** to save it as a file:
+
+- ISO 20022 output &rarr; `.xml` named after the message type (e.g. `cain.001.xml`)
+- ISO 8583 output &rarr; `.txt` named `iso8583-<family>-<mti>.txt` (e.g. `iso8583-caaa-0100.txt`)
+
+### A note on the catp family
+
+The published catp catalog handles ATM reversals differently from the rest of the withdrawal cycle. The converter uses `catp.018` / `catp.019` for the 0400 / 0410 reversal pair to keep all three families symmetric (six messages each); these names follow the withdrawal pattern but are not part of the official ISO 20022 catp catalog. Cain and caaa use real published message numbers throughout.
+
+---
+
 ## Reference
 
 ### Message format
@@ -261,6 +321,21 @@ MTI (4 digits) + Bitmap (16 or 32 hex chars) + Data Elements
 | `0410` | Reversal response |
 | `0800` | Network management request |
 | `0810` | Network management response |
+
+### ISO 20022 message families
+
+The converter maps each ISO 8583 MTI to one message type per family:
+
+| MTI | cain | caaa | catp |
+|-----|------|------|------|
+| `0100` | `cain.001` | `caaa.001` | `catp.014` |
+| `0110` | `cain.002` | `caaa.002` | `catp.015` |
+| `0200` | `cain.003` | `caaa.003` | `catp.016` |
+| `0210` | `cain.004` | `caaa.004` | `catp.017` |
+| `0400` | `cain.005` | `caaa.009` | `catp.018` &dagger; |
+| `0410` | `cain.006` | `caaa.010` | `catp.019` &dagger; |
+
+&dagger; `catp.018` / `catp.019` are not part of the published ISO 20022 catp catalog &mdash; see the [Convert Between ISO 8583 and ISO 20022](#convert-between-iso-8583-and-iso-20022) section for context.
 
 ### Common response codes (DE 39)
 
