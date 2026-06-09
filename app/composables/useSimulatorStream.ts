@@ -6,6 +6,7 @@ import type {
   TransactionRecord,
 } from "#shared/utils/simulator-types";
 import type { DataElementDef } from "#shared/utils/iso8583-definitions";
+import { apiPath } from "~/lib/api-path";
 
 export type SimulatorStatus =
   | "idle"
@@ -128,7 +129,7 @@ export function useSimulatorStream() {
     }
 
     try {
-      const response = await fetch("/api/simulator", {
+      const response = await fetch(apiPath("/api/simulator"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ host, port, definition, customDefinitions }),

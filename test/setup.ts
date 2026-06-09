@@ -8,3 +8,8 @@ beforeEach(() => {
 });
 
 config.global.plugins = [PrimeVue];
+
+// Survives vi.unstubAllGlobals() in individual tests.
+(globalThis as { useRuntimeConfig?: () => unknown }).useRuntimeConfig = () => ({
+  app: { baseURL: "/" },
+});
