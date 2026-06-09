@@ -38,6 +38,12 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Copy `.env.example` to `.env`. All variables have sensible defaults.
 
+### Hosting
+
+| Variable | Default | Description |
+|---|---|---|
+| `NUXT_APP_BASE_URL` | `/` | Subpath prefix for assets, routes, and API calls. Set to `/iso8583-playground/` (etc.) when hosting behind a reverse proxy at a non-root path. See [DEPLOY.md](./DEPLOY.md#deploying-under-a-subpath). |
+
 ### Feature Flags
 
 | Variable | Default | Description |

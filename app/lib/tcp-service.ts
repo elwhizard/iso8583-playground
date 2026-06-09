@@ -1,3 +1,5 @@
+import { apiPath } from "./api-path";
+
 export interface TcpSendResult {
   raw: string;
   headerLength: number;
@@ -15,7 +17,7 @@ export async function checkConnectivity(
   port: number,
   rttMs: number = 100,
 ): Promise<ConnectivityResult> {
-  const res = await fetch("/api/connectivity", {
+  const res = await fetch(apiPath("/api/connectivity"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ host, port, rttMs }),
@@ -31,7 +33,7 @@ export async function sendTcpMessage(
   message: string,
   rttMs: number,
 ): Promise<TcpSendResult> {
-  const res = await fetch("/api/send", {
+  const res = await fetch(apiPath("/api/send"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ host, port, message, rttMs }),
