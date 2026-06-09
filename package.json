@@ -1,6 +1,6 @@
 {
   "name": "iso8583-playground",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "homepage": "https://github.com/elwhizard/iso8583-playground",
   "author": {
     "name": "Elluis Invento",
@@ -30,6 +30,7 @@
     "@pinia/nuxt": "^0.11.3",
     "@primeuix/themes": "^1.0.0",
     "@primevue/nuxt-module": "^4.5.5",
+    "currency-codes": "^2.2.0",
     "jszip": "^3.10.1",
     "markdown-it": "^14.1.0",
     "pinia": "^3.0.4",

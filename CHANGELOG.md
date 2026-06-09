@@ -12,6 +12,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - OpenAPI 3.1 specification for all server endpoints
 - Configuration deduplication across README and User Guide
 
+## [0.1.1] - 2026-06-08
+
+### Added
+
+- ISO 8583 ↔ ISO 20022 bidirectional converter across three payment message families:
+  - `cain` — Acquirer ↔ Issuer (interbank interchange)
+  - `caaa` — Acceptor ↔ Acquirer (POS terminal traffic)
+  - `catp` — ATM (cash withdrawal cycle)
+- Converter UI tab with direction/family selector, raw hex and XML inputs, sample loader, and Parse & Import integration
+- Mapping report categorizing fields as Mapped, Partial, or Unmapped with per-field detail
+- 14 bidirectional value transforms (amounts, dates, processing codes, PAN, response codes, POS entry mode, etc.)
+- DOM-based XML builder with namespace support and per-family XPath patterns
+- 784-line test suite covering all three families in both directions with round-trip assertions
+- Pinia `converter` store and `transferToConverter()` for cross-tab message transfer
+- Sidebar "Tools" section with ISO 20022 Converter entry
+- User Guide section: "Convert Between ISO 8583 and ISO 20022" with samples table and message family MTI reference
+- `currency-codes` dependency (v2.2.0)
+
 ## [0.1.0] - 2026-06-03
 
 ### Added
@@ -28,7 +46,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Bitmap visualization (16x8 grid with clickable active bits)
 - Dark/light theme with localStorage persistence
 - Docker multi-stage build (`node:22-alpine`)
-- AWS ECS Fargate deployment guide
 - Environment-configurable TCP and worker thread constants
 - Security hardening: buffer size limits, idle timeouts, worker concurrency cap, port validation
 

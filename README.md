@@ -10,12 +10,13 @@ Build, parse, send, and load-test ISO 8583 messages — a developer workbench fo
 
 | Feature | What it does |
 |---------|-------------|
-| **Message Builder** | Compose ISO 8583 messages from scratch — set the MTI, add data elements with TLV sub-fields, and visualize the bitmap |
-| **Message Parser** | Paste a raw hex message to decode every field. Edit values inline and see the message regenerate in real time |
-| **Send Message** | Transmit messages over TCP and compare sent vs. received elements with a color-coded diff view |
-| **Flow Test** | Run a full `0100 → 0110 → 0200 → 0210` authorization-to-financial flow with conditional rules |
-| **Simulator** | Load-test at 1-1000 TPS with real-time latency histograms, TPS charts, and downloadable ZIP reports |
-| **Custom Specs** | Define or override data element definitions (DEs 1-128) and export/import as JSON |
+| [**Message Builder**](./docs/USER_GUIDE.md#build-and-send-your-first-message) | Compose ISO 8583 messages from scratch — set the MTI, add data elements with TLV sub-fields, and visualize the bitmap |
+| [**Message Parser**](./docs/USER_GUIDE.md#parse-an-incoming-message) | Paste a raw hex message to decode every field. Edit values inline and see the message regenerate in real time |
+| [**Send Message**](./docs/USER_GUIDE.md#build-and-send-your-first-message) | Transmit messages over TCP and compare sent vs. received elements with a color-coded diff view |
+| [**Flow Test**](./docs/USER_GUIDE.md#test-an-authorization-to-financial-flow) | Run a full `0100 → 0110 → 0200 → 0210` authorization-to-financial flow with conditional rules |
+| [**Simulator**](./docs/USER_GUIDE.md#run-a-load-test) | Load-test at 1-1000 TPS with real-time latency histograms, TPS charts, and downloadable ZIP reports |
+| [**Custom Specs**](./docs/USER_GUIDE.md#create-a-custom-specification) | Define or override data element definitions (DEs 1-128) and export/import as JSON |
+| [**ISO 20022 Converter**](./docs/USER_GUIDE.md#convert-between-iso-8583-and-iso-20022) | Convert ISO 8583 messages to and from ISO 20022 XML &mdash; supports cain (interchange), caaa (acceptor&harr;acquirer), and catp (ATM) families with a side-by-side mapping report |
 
 See the [User Guide](./docs/USER_GUIDE.md) for step-by-step walkthroughs with real ISO 8583 examples.
 
@@ -95,19 +96,12 @@ Built with Nuxt 4 / Vue 3 / TypeScript / PrimeVue.
 
 ---
 
-## Deployment
-
-See [DEPLOY.md](./DEPLOY.md) for AWS ECS Fargate deployment instructions. Docker image built via two-stage `Dockerfile` (`node:22-alpine`).
-
----
-
 ## Documentation
 
 | Document | Audience |
 |----------|----------|
 | [User Guide](./docs/USER_GUIDE.md) | QA testers and developers — task-oriented walkthroughs |
 | [API Specification](./docs/openapi.yaml) | Developers — OpenAPI 3.1 schema for all server endpoints |
-| [Deployment Guide](./DEPLOY.md) | DevOps — AWS ECS Fargate and Docker instructions |
 | [Contributing](./CONTRIBUTING.md) | Contributors — setup, workflow, and PR guidelines |
 | [Security](./SECURITY.md) | Everyone — vulnerability reporting and security context |
 | [Releasing](./RELEASING.md) | Maintainers — versioning and release process |

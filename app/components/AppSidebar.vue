@@ -98,6 +98,13 @@ if (flowTestEnabled) {
         { name: "Create Custom Spec", icon: "pi pi-list", tab: "customSpec" },
       ],
     },
+    {
+      label: "Tools",
+      icon: "pi pi-wrench",
+      items: [
+        { name: "ISO 20022 Converter", icon: "pi pi-arrow-right-arrow-left", tab: "converter" },
+      ],
+    },
   ];
 });
 

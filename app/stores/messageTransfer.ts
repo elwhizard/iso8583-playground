@@ -15,5 +15,11 @@ export const useMessageTransferStore = defineStore("messageTransfer", {
       this.pendingMessage = null;
       return msg;
     },
+    async transferToConverter(mti: string, elements: Record<number, string>) {
+      const { useConverterStore } = await import("./converter");
+      const converter = useConverterStore();
+      converter.loadFromParsedMessage(mti, elements);
+      useSidebarStore().setActiveTab("converter");
+    },
   },
 });
