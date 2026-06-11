@@ -63,7 +63,7 @@ function makeConfig(durationMinutes = 0.001): SimulatorWorkerConfig {
     loadParams: { tps: 100, durationMinutes, loadProfile: "fixed" as const },
   };
 
-  return { host: "127.0.0.1", port: 4634, rttMs: 100, definition };
+  return { runId: "test-run", host: "127.0.0.1", port: 4634, rttMs: 100, definition };
 }
 
 function getMessages(type: string): WorkerOutMessage[] {

@@ -28,6 +28,8 @@ export function useSimulatorStream() {
   const debugInfo = ref<Record<string, unknown> | null>(null);
 
   let abortController: AbortController | null = null;
+  const currentRunId = ref<string | null>(null);
+  let pageHideHandler: (() => void) | null = null;
   const txBuffer: TransactionRecord[] = [];
   const responseTimes: number[] = [];
   let rafId: number | null = null;
@@ -86,6 +88,13 @@ export function useSimulatorStream() {
     reset();
     status.value = "running";
 
+    const runId =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    currentRunId.value = runId;
+    registerPageHide(runId);
+
     abortController = new AbortController();
     const signal = abortController.signal;
 
@@ -132,7 +141,7 @@ export function useSimulatorStream() {
       const response = await fetch(apiPath("/api/simulator"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ host, port, definition, customDefinitions }),
+        body: JSON.stringify({ runId, host, port, definition, customDefinitions }),
         signal,
       });
 
@@ -193,7 +202,57 @@ export function useSimulatorStream() {
     }
   }
 
+  // Tell the server to abort the worker explicitly. Aborting the fetch alone is
+  // not enough: the server only learns of a client disconnect via the SSE socket
+  // closing, which is unreliable behind the dev proxy / reverse proxies, so the
+  // worker can keep sending. This signal does not depend on disconnect detection.
+  function requestServerStop(runId: string | null) {
+    if (!runId) return;
+    fetch(apiPath("/api/simulator/stop"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ runId }),
+      keepalive: true,
+    }).catch(() => {
+      // best-effort; the abort + server-side fallback still apply
+    });
+  }
+
+  // Closing the tab does not run Vue lifecycle hooks, so onScopeDispose can't
+  // fire the stop. `pagehide` does fire during unload; sendBeacon is built to
+  // deliver a request as the page is torn down (with a keepalive fetch fallback),
+  // bypassing the unreliable server-side disconnect detection.
+  function registerPageHide(runId: string) {
+    if (typeof window === "undefined") return;
+    unregisterPageHide();
+    pageHideHandler = () => {
+      const url = apiPath("/api/simulator/stop");
+      const payload = JSON.stringify({ runId });
+      if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([payload], { type: "application/json" }));
+      } else {
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
+      }
+    };
+    window.addEventListener("pagehide", pageHideHandler);
+  }
+
+  function unregisterPageHide() {
+    if (pageHideHandler && typeof window !== "undefined") {
+      window.removeEventListener("pagehide", pageHideHandler);
+    }
+    pageHideHandler = null;
+  }
+
   function stop() {
+    requestServerStop(currentRunId.value);
+    currentRunId.value = null;
+    unregisterPageHide();
     if (abortController) {
       abortController.abort();
       abortController = null;
@@ -203,6 +262,9 @@ export function useSimulatorStream() {
 
   onScopeDispose(() => {
     cancelFlush();
+    requestServerStop(currentRunId.value);
+    currentRunId.value = null;
+    unregisterPageHide();
     if (abortController) {
       abortController.abort();
       abortController = null;
@@ -220,6 +282,7 @@ export function useSimulatorStream() {
     errorCounts,
     errorMessage,
     debugInfo,
+    currentRunId,
     start,
     stop,
     reset,

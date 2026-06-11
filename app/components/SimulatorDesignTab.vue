@@ -11,12 +11,12 @@
         <label class="card-label">Simulation Parameters</label>
         <div class="param-grid">
           <div class="field">
-            <label class="lbl">TPS (Transactions/sec)</label>
-            <InputNumber v-model="tps" :min="1" :max="1000" size="small" class="full" />
+            <label class="lbl">TPS (Transactions/sec) <span class="lbl-hint">max {{ maxTps }}</span></label>
+            <InputNumber v-model="tps" :min="1" :max="maxTps" size="small" class="full" />
           </div>
           <div class="field">
-            <label class="lbl">Duration (minutes)</label>
-            <InputNumber v-model="durationMinutes" :min="1" :max="60" size="small" class="full" />
+            <label class="lbl">Duration (minutes) <span class="lbl-hint">max {{ maxDurationMinutes }}</span></label>
+            <InputNumber v-model="durationMinutes" :min="1" :max="maxDurationMinutes" size="small" class="full" />
           </div>
           <div class="field">
             <label class="lbl">RTT Timeout (ms)</label>
@@ -298,6 +298,8 @@
         </div>
       </div>
 
+      <p v-if="limitError" class="err">{{ limitError }}</p>
+
       <AppConfirmDialog
         :open="showResetConfirm"
         title="Reset Simulator Design"
@@ -373,6 +375,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { checkLoadLimits } from "#shared/utils/simulator-limits";
 import {
   generateMessage,
   parseMessage,
@@ -396,11 +399,14 @@ const emit = defineEmits<{ runSimulation: [definition: SimulatorDefinition] }>()
 const definition = useDefinitionStore();
 
 const simName = ref("Simulation 1");
+const { maxTps, maxDurationMinutes } = useRuntimeConfig().public;
+
 const tps = ref(10);
 const durationMinutes = ref(1);
 const loadProfile = ref<"fixed" | "rampup">("fixed");
 const rampUpMinutes = ref(1);
 const rttMs = ref(100);
+const limitError = ref<string | null>(null);
 
 watch([durationMinutes, loadProfile, rampUpMinutes], () => {
   if (durationMinutes.value <= 1 && loadProfile.value === "rampup") {
@@ -643,7 +649,16 @@ function buildDefinition(): SimulatorDefinition {
   };
 }
 
+function validateLimits(): boolean {
+  limitError.value = checkLoadLimits(
+    { tps: tps.value, durationMinutes: durationMinutes.value },
+    { maxTps, maxDurationMinutes },
+  );
+  return limitError.value === null;
+}
+
 function handleSave() {
+  if (!validateLimits()) return;
   saveSimulatorFile(buildDefinition());
 }
 
@@ -701,6 +716,7 @@ function handleReset() {
 }
 
 function handleRunTest() {
+  if (!validateLimits()) return;
   emit("runSimulation", buildDefinition());
 }
 </script>
@@ -764,6 +780,11 @@ function handleRunTest() {
   display: block;
   margin-bottom: 0.25rem;
   font-weight: 500;
+}
+
+.lbl-hint {
+  font-weight: 400;
+  opacity: 0.7;
 }
 
 .full { width: 100%; }

@@ -6,11 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-06-12
+
+### Added
+
+- Configurable limit on concurrent simulations (`MAX_CONCURRENT_WORKERS`, default **3**), enforced server-side.
+- Simulator page now shows currently-running simulations (discovered from the server, across tabs) with a per-run **Force stop** button, and a running-count badge on the sidebar Simulator entry. New `GET /api/simulator/active` endpoint backs this.
+- Configurable per-simulation limits on **TPS** (`NUXT_PUBLIC_MAX_TPS`, default **300**) and **duration** (`NUXT_PUBLIC_MAX_DURATION_MINUTES`, default **180** / 3h), validated in the design form and run tab and enforced server-side (400) — with a clear message when exceeded.
+
+### Changed
+
+- `MAX_CONCURRENT_WORKERS` default lowered from `20` to `3`.
+- Simulator duration is no longer hard-capped at 60 min in the form; the cap now follows `NUXT_PUBLIC_MAX_DURATION_MINUTES` (default 180).
+
+## [0.1.2] - 2026-06-11
+
 ### Added
 
 - Project documentation: CONTRIBUTING, LICENSE, SECURITY, CODE_OF_CONDUCT, RELEASING, CHANGELOG
 - OpenAPI 3.1 specification for all server endpoints
 - Configuration deduplication across README and User Guide
+- `POST /api/simulator/stop` endpoint and a per-run `runId` to stop a simulation explicitly
+
+### Fixed
+
+- Simulator: **Stop** (and closing the tab / navigating away) now reliably halts the worker. Previously stopping relied on the SSE connection-close being detected server-side, which fails behind dev and reverse proxies, so the worker kept sending transactions to the target. The client now issues an explicit `POST /api/simulator/stop` (via `sendBeacon` on tab close), and the worker reacts to abort immediately instead of on the next progress tick.
 
 ## [0.1.1] - 2026-06-08
 

@@ -14,10 +14,22 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import { useSidebarStore } from "@/stores/sidebar";
+import { useSimulatorRunsStore } from "@/stores/simulatorRuns";
 
 const sidebar = useSidebarStore();
+
+// Poll running simulations app-wide so the sidebar badge stays current
+// regardless of which tab is open. Only when the simulator feature is enabled.
+const { enableSimulator } = useRuntimeConfig().public;
+const simulatorRuns = useSimulatorRunsStore();
+onMounted(() => {
+  if (enableSimulator) simulatorRuns.startPolling();
+});
+onUnmounted(() => {
+  if (enableSimulator) simulatorRuns.stopPolling();
+});
 
 const contentClass = computed(() => {
   if (sidebar.isMobileOpen) return "ml-0";

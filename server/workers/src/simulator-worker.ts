@@ -100,6 +100,10 @@ async function runSimulation(
   }
 
   let aborted = false;
+  let finalized = false;
+  // Assigned once the timers exist; lets the abort handler stop immediately
+  // instead of waiting up to 500ms for the next checkDone tick.
+  let onAbort: (() => void) | null = null;
   let pool: TcpConnectionPool;
 
   try {
@@ -118,6 +122,7 @@ async function runSimulation(
   port.on("message", (msg: WorkerInMessage) => {
     if (msg.type === "abort") {
       aborted = true;
+      onAbort?.();
     }
   });
 
@@ -327,6 +332,9 @@ async function runSimulation(
   }
 
   function finalize() {
+    if (finalized) return;
+    finalized = true;
+
     if (currentSecondSent > 0) {
       tpsHistory.push(currentSecondSent);
     }
@@ -412,6 +420,13 @@ async function runSimulation(
       finalize();
     }
   }, 500);
+
+  onAbort = () => {
+    if (txTimer) clearTimeout(txTimer);
+    clearInterval(progressInterval);
+    clearInterval(checkDone);
+    finalize();
+  };
 }
 
 port.on("message", (msg: WorkerInMessage) => {

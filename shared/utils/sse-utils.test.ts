@@ -20,6 +20,7 @@ describe("formatSSE", () => {
 
 describe("buildWorkerConfig", () => {
   const baseInput = {
+    runId: "test-run",
     host: "127.0.0.1",
     port: 4634,
     definition: { loadParams: { rttMs: 200 } },
