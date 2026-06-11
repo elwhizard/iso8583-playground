@@ -96,6 +96,7 @@ export interface SimulatorResult {
 }
 
 export interface SimulatorWorkerConfig {
+  runId: string;
   host: string;
   port: number;
   rttMs: number;

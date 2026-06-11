@@ -90,7 +90,8 @@ paths:
         Node.js worker thread that opens a connection pool and streams
         progress events via Server-Sent Events (SSE). The stream emits
         `progress`, `transaction`, `complete`, and `error` events.
-        Close the connection to abort the simulation.
+        Stop the simulation by calling `POST /api/simulator/stop` with the
+        same `runId`. Closing the connection is a best-effort fallback only.
       operationId: runSimulator
       requestBody:
         required: true
@@ -117,6 +118,35 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: Too many concurrent simulations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/simulator/stop:
+    post:
+      summary: Stop a running simulation
+      description: >
+        Explicitly stops a running simulation by `runId`. This is the reliable
+        stop path and does not depend on the SSE connection closing (which is
+        unreliable behind dev and reverse proxies). The worker is sent a
+        graceful abort and force-terminated after a grace period.
+      operationId: stopSimulator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulatorStopRequest"
+      responses:
+        "200":
+          description: Stop request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulatorStopResult"
+        "400":
+          description: Invalid request parameters
           content:
             application/json:
               schema:
@@ -210,8 +240,14 @@ components:
 
     SimulatorRequest:
       type: object
-      required: [host, port, definition]
+      required: [runId, host, port, definition]
       properties:
+        runId:
+          type: string
+          description: >
+            Client-generated unique id for this run. Pass the same value to
+            POST /api/simulator/stop to stop the simulation.
+          examples: ["6f1c2e7a-3b4d-4f8a-9c2e-7a3b4d4f8a9c"]
         host:
           type: string
           description: Target hostname or IP address
@@ -230,6 +266,24 @@ components:
           additionalProperties:
             $ref: "#/components/schemas/DataElementDef"
           description: Custom data element definitions keyed by element ID
+
+    SimulatorStopRequest:
+      type: object
+      required: [runId]
+      properties:
+        runId:
+          type: string
+          description: The runId of the simulation to stop (as sent to POST /api/simulator)
+
+    SimulatorStopResult:
+      type: object
+      required: [stopped]
+      properties:
+        stopped:
+          type: boolean
+          description: >
+            true if a running worker was found and aborted; false if no worker
+            was registered for the runId (already finished or never started).
 
     SimulatorDefinition:
       type: object

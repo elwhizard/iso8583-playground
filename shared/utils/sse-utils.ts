@@ -6,6 +6,7 @@ export function formatSSE(event: string, data: unknown): string {
 }
 
 export interface SimulatorRequestInput {
+  runId: string;
   host: string;
   port: number;
   rttMs?: number;
@@ -17,10 +18,11 @@ export function buildWorkerConfig(input: SimulatorRequestInput): {
   rttMs: number;
   config: SimulatorWorkerConfig;
 } {
-  const { host, port, rttMs: bodyRttMs, definition, customDefinitions } = input;
+  const { runId, host, port, rttMs: bodyRttMs, definition, customDefinitions } = input;
   const rttMs = (definition?.loadParams as { rttMs?: number } | undefined)?.rttMs ?? bodyRttMs ?? 100;
 
   const config: SimulatorWorkerConfig = {
+    runId,
     host,
     port,
     rttMs,

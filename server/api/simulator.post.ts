@@ -3,9 +3,10 @@ import path from "node:path";
 import type { SimulatorDefinition, WorkerOutMessage } from "#shared/utils/simulator-types";
 import type { DataElementDef } from "#shared/utils/iso8583-definitions";
 import { buildWorkerConfig } from "#shared/utils/sse-utils";
-import { WORKER_TERMINATE_GRACE_MS } from "../utils/tcp-constants";
+import { registerWorker, unregisterWorker, abortWorker } from "../utils/simulator-registry";
 
 interface SimulatorRequest {
+  runId: string;
   host: string;
   port: number;
   rttMs?: number;
@@ -29,14 +30,15 @@ export default defineEventHandler(async (event) => {
     return { error: "Invalid JSON body" };
   }
 
-  const { host, port, definition, customDefinitions } = body ?? ({} as SimulatorRequest);
+  const { runId, host, port, definition, customDefinitions } = body ?? ({} as SimulatorRequest);
 
-  if (!host || !port || !definition) {
+  if (!runId || !host || !port || !definition) {
     setResponseStatus(event, 400);
-    return { error: "host, port, and definition are required" };
+    return { error: "runId, host, port, and definition are required" };
   }
 
   const { config } = buildWorkerConfig({
+    runId,
     host,
     port,
     rttMs: body.rttMs,
@@ -85,6 +87,7 @@ export default defineEventHandler(async (event) => {
   try {
     worker = new Worker(workerPath);
     activeWorkers++;
+    registerWorker(runId, worker);
   } catch (err) {
     const detail =
       process.env.NODE_ENV === "prod"
@@ -117,6 +120,7 @@ export default defineEventHandler(async (event) => {
 
   worker.on("exit", (code) => {
     activeWorkers--;
+    unregisterWorker(runId);
     if (workerExited) return;
     workerExited = true;
     if (code !== 0) {
@@ -127,16 +131,12 @@ export default defineEventHandler(async (event) => {
 
   worker.postMessage({ type: "start", config });
 
+  // Best-effort fallback: if the SSE socket close is detected (e.g. tab closed
+  // without an explicit stop), abort via the registry. The reliable stop path is
+  // POST /api/simulator/stop, which does not depend on this event firing.
   req.on("close", () => {
     if (workerExited) return;
-    worker.postMessage({ type: "abort" });
-    setTimeout(() => {
-      if (!workerExited) {
-        workerExited = true;
-        worker.terminate();
-        endResponse();
-      }
-    }, WORKER_TERMINATE_GRACE_MS);
+    abortWorker(runId);
   });
 
   await new Promise<void>((resolve) => {

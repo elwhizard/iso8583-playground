@@ -6,11 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-06-11
+
 ### Added
 
 - Project documentation: CONTRIBUTING, LICENSE, SECURITY, CODE_OF_CONDUCT, RELEASING, CHANGELOG
 - OpenAPI 3.1 specification for all server endpoints
 - Configuration deduplication across README and User Guide
+- `POST /api/simulator/stop` endpoint and a per-run `runId` to stop a simulation explicitly
+
+### Fixed
+
+- Simulator: **Stop** (and closing the tab / navigating away) now reliably halts the worker. Previously stopping relied on the SSE connection-close being detected server-side, which fails behind dev and reverse proxies, so the worker kept sending transactions to the target. The client now issues an explicit `POST /api/simulator/stop` (via `sendBeacon` on tab close), and the worker reacts to abort immediately instead of on the next progress tick.
 
 ## [0.1.1] - 2026-06-08
 
