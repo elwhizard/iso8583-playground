@@ -104,6 +104,31 @@ export interface SimulatorWorkerConfig {
   customDefinitions?: Record<number, DataElementDef>;
 }
 
+/** Static metadata captured when a simulation run starts. */
+export interface ActiveSimulationMeta {
+  runId: string;
+  name: string;
+  host: string;
+  port: number;
+  tps: number;
+  durationMinutes: number;
+  startedAt: number;
+}
+
+/** A running simulation as exposed by GET /api/simulator/active. */
+export interface ActiveSimulation extends ActiveSimulationMeta {
+  elapsedMs: number;
+  sent: number;
+  received: number;
+  errors: number;
+  stopping: boolean;
+}
+
+export interface ActiveSimulationsResponse {
+  max: number;
+  active: ActiveSimulation[];
+}
+
 export type WorkerInMessage =
   | { type: "start"; config: SimulatorWorkerConfig }
   | { type: "abort" };

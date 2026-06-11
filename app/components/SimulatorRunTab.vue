@@ -60,18 +60,54 @@
       </div>
     </div>
 
+    <div v-if="activeRuns.length" class="card running-card">
+      <button class="collapsible-head" @click="showRunning = !showRunning">
+        <span>Running simulations ({{ activeRuns.length }} / {{ maxRuns }})</span>
+        <i :class="['pi', showRunning ? 'pi-chevron-up' : 'pi-chevron-down']" />
+      </button>
+      <div v-if="showRunning" class="running-list">
+        <div
+          v-for="run in activeRuns"
+          :key="run.runId"
+          class="running-row"
+          :class="{ mine: run.runId === currentRunId }"
+        >
+          <div class="running-info">
+            <span class="run-name">{{ run.name || "Simulation" }}</span>
+            <span v-if="run.runId === currentRunId" class="run-tag">this tab</span>
+            <span class="run-meta mono">{{ run.host }}:{{ run.port }}</span>
+            <span class="hint">{{ Math.round(run.elapsedMs / 1000) }}s · {{ run.sent }} sent · {{ run.tps }} tps</span>
+          </div>
+          <Button
+            :label="run.stopping ? 'Stopping…' : 'Force stop'"
+            size="small"
+            severity="danger"
+            outlined
+            icon="pi pi-stop"
+            :disabled="run.stopping"
+            :loading="run.stopping"
+            @click="confirmForceStop(run)"
+          />
+        </div>
+      </div>
+    </div>
+
     <div class="card control-bar">
       <Button
         v-if="!isRunning"
         :label="connecting ? 'Connecting...' : 'Start'"
         size="small"
         icon="pi pi-play"
-        :disabled="!definition || connecting"
+        :disabled="!definition || connecting || atCapacity"
         :loading="connecting"
         class="ctrl-btn"
         @click="handleStart"
       />
-      <Button v-else label="Stop" size="small" icon="pi pi-stop" severity="danger" class="ctrl-btn" @click="stop" />
+      <Button v-else label="Stop" size="small" icon="pi pi-stop" severity="danger" class="ctrl-btn" @click="handleStop" />
+
+      <small v-if="!isRunning && atCapacity" class="cap-hint">
+        Limit reached ({{ maxRuns }}). Stop a running simulation to start a new one.
+      </small>
 
       <div class="ctrl-progress">
         <div v-if="isRunning || status === 'complete' || status === 'stopped'" class="progress-wrap">
@@ -238,12 +274,16 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from "vue";
+import { storeToRefs } from "pinia";
+import { useConfirm } from "primevue/useconfirm";
 import { useSimulatorStream } from "@/composables/useSimulatorStream";
 import { loadSimulatorFile } from "@/lib/simulator-file";
 import { downloadReport } from "@/lib/simulator-report";
 import { checkConnectivity } from "@/lib/tcp-service";
-import type { SimulatorDefinition } from "#shared/utils/simulator-types";
+import { checkLoadLimits } from "#shared/utils/simulator-limits";
+import type { ActiveSimulation, SimulatorDefinition } from "#shared/utils/simulator-types";
 import { useDefinitionStore } from "@/stores/definition";
+import { useSimulatorRunsStore } from "@/stores/simulatorRuns";
 
 const props = defineProps<{
   preloadedDefinition?: SimulatorDefinition | null;
@@ -269,6 +309,7 @@ const loadError = ref<string | null>(null);
 const connectError = ref<string | null>(null);
 const connecting = ref(false);
 const showLog = ref(false);
+const showRunning = ref(true);
 const startedAt = ref<string | null>(null);
 const isAtBottom = ref(true);
 const fileInputEl = ref<HTMLInputElement | null>(null);
@@ -286,10 +327,27 @@ const {
   errorCounts,
   errorMessage,
   debugInfo,
+  currentRunId,
   start,
   stop,
   reset,
 } = stream;
+
+const confirm = useConfirm();
+const simulatorRuns = useSimulatorRunsStore();
+const { runs: activeRuns, max: maxRuns, atCapacity } = storeToRefs(simulatorRuns);
+
+function confirmForceStop(run: ActiveSimulation) {
+  confirm.require({
+    message: `Force stop "${run.name || "Simulation"}" (${run.host}:${run.port})?`,
+    header: "Stop simulation",
+    icon: "pi pi-exclamation-triangle",
+    acceptLabel: "Force stop",
+    rejectLabel: "Cancel",
+    acceptProps: { severity: "danger" },
+    accept: () => simulatorRuns.forceStop(run.runId),
+  });
+}
 
 watch(
   () => props.preloadedDefinition,
@@ -329,6 +387,14 @@ async function handleLoadFile(e: Event) {
 
 async function handleStart() {
   if (!definition.value) return;
+
+  const { maxTps, maxDurationMinutes } = useRuntimeConfig().public;
+  const limitMsg = checkLoadLimits(definition.value.loadParams, { maxTps, maxDurationMinutes });
+  if (limitMsg) {
+    loadError.value = limitMsg;
+    return;
+  }
+
   const rttMs = definition.value.loadParams.rttMs ?? 100;
   connectError.value = null;
   connecting.value = true;
@@ -348,7 +414,17 @@ async function handleStart() {
 
   connecting.value = false;
   startedAt.value = new Date().toISOString();
+  // Collapse the running panel when this is the only run; keep it expanded if
+  // other simulations were already running before this one started.
+  showRunning.value = simulatorRuns.count > 0;
   start(host.value, parseInt(port.value), definition.value, definitionStore.definitions);
+  // Reflect the new run in the active list / badge without waiting for the next poll.
+  setTimeout(() => simulatorRuns.refresh(), 200);
+}
+
+function handleStop() {
+  stop();
+  simulatorRuns.refresh();
 }
 
 const isRunning = computed(() => status.value === "running" || status.value === "draining");
@@ -639,6 +715,64 @@ function onDownloadReport() {
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+.cap-hint {
+  color: var(--p-red-500);
+  font-size: 0.78125rem;
+}
+
+.running-card {
+  border-left: 3px solid var(--p-primary-color);
+}
+
+.running-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.running-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-border-radius-md);
+  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
+}
+
+.running-row.mine {
+  border-color: var(--p-primary-color);
+}
+
+.running-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.run-name {
+  font-weight: 600;
+}
+
+.run-tag {
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 999px;
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+}
+
+.run-meta {
+  color: var(--p-text-muted-color);
+  font-size: 0.8125rem;
 }
 
 .ctrl-btn {

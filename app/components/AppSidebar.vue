@@ -46,6 +46,12 @@
             >
               <i :class="item.icon" />
               <span v-if="showFull" class="nav-item-label">{{ item.name }}</span>
+              <span
+                v-if="item.badge"
+                class="nav-badge"
+                :class="{ collapsed: !showFull }"
+                :title="`${item.badge} running`"
+              >{{ item.badge }}</span>
             </button>
           </li>
         </ul>
@@ -57,8 +63,10 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useSidebarStore, type TabId } from "@/stores/sidebar";
+import { useSimulatorRunsStore } from "@/stores/simulatorRuns";
 
 const sidebar = useSidebarStore();
+const simulatorRuns = useSimulatorRunsStore();
 const runtime = useRuntimeConfig();
 
 const { enableSend: sendEnabled, enableSimulator: simulatorEnabled, enableFlowTest: flowTestEnabled } = runtime.public;
@@ -67,6 +75,7 @@ interface NavItem {
   name: string;
   icon: string;
   tab: TabId;
+  badge?: number;
 }
 
 interface NavCategory {
@@ -87,7 +96,12 @@ if (flowTestEnabled) {
     messaging.push({ name: "Flow Test", icon: "pi pi-bolt", tab: "flowTest" });
   }
   if (simulatorEnabled) {
-    messaging.push({ name: "Simulator", icon: "pi pi-th-large", tab: "simulator" });
+    messaging.push({
+      name: "Simulator",
+      icon: "pi pi-th-large",
+      tab: "simulator",
+      badge: simulatorRuns.count || undefined,
+    });
   }
   return [
     { label: "Messaging", icon: "pi pi-comments", items: messaging },
@@ -249,5 +263,43 @@ function selectTab(tab: TabId) {
 
 .nav-item-label {
   white-space: nowrap;
+}
+
+.nav-badge {
+  margin-left: auto;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+}
+
+/* On the active item the pill would clash with the filled background — invert it. */
+.nav-item.active .nav-badge {
+  background: var(--p-primary-contrast-color);
+  color: var(--p-primary-color);
+}
+
+/* Collapsed rail: float a compact count over the icon. */
+.nav-badge.collapsed {
+  margin-left: 0;
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  font-size: 0.625rem;
+}
+
+.nav-item {
+  position: relative;
 }
 </style>

@@ -93,6 +93,11 @@ export default defineNuxtConfig({
       enableSend: true,
       enableSimulator: true,
       enableFlowTest: true,
+      // Simulator input limits. Override via NUXT_PUBLIC_MAX_TPS /
+      // NUXT_PUBLIC_MAX_DURATION_MINUTES. Read on the client (input bounds +
+      // messages) and on the server (enforcement) for a single source of truth.
+      maxTps: 300,
+      maxDurationMinutes: 120,
     },
   },
 

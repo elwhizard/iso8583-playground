@@ -28,7 +28,7 @@ export function useSimulatorStream() {
   const debugInfo = ref<Record<string, unknown> | null>(null);
 
   let abortController: AbortController | null = null;
-  let currentRunId: string | null = null;
+  const currentRunId = ref<string | null>(null);
   let pageHideHandler: (() => void) | null = null;
   const txBuffer: TransactionRecord[] = [];
   const responseTimes: number[] = [];
@@ -92,7 +92,7 @@ export function useSimulatorStream() {
       typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    currentRunId = runId;
+    currentRunId.value = runId;
     registerPageHide(runId);
 
     abortController = new AbortController();
@@ -250,8 +250,8 @@ export function useSimulatorStream() {
   }
 
   function stop() {
-    requestServerStop(currentRunId);
-    currentRunId = null;
+    requestServerStop(currentRunId.value);
+    currentRunId.value = null;
     unregisterPageHide();
     if (abortController) {
       abortController.abort();
@@ -262,8 +262,8 @@ export function useSimulatorStream() {
 
   onScopeDispose(() => {
     cancelFlush();
-    requestServerStop(currentRunId);
-    currentRunId = null;
+    requestServerStop(currentRunId.value);
+    currentRunId.value = null;
     unregisterPageHide();
     if (abortController) {
       abortController.abort();
@@ -282,6 +282,7 @@ export function useSimulatorStream() {
     errorCounts,
     errorMessage,
     debugInfo,
+    currentRunId,
     start,
     stop,
     reset,

@@ -3,7 +3,15 @@ import path from "node:path";
 import type { SimulatorDefinition, WorkerOutMessage } from "#shared/utils/simulator-types";
 import type { DataElementDef } from "#shared/utils/iso8583-definitions";
 import { buildWorkerConfig } from "#shared/utils/sse-utils";
-import { registerWorker, unregisterWorker, abortWorker } from "../utils/simulator-registry";
+import { checkLoadLimits } from "#shared/utils/simulator-limits";
+import {
+  registerWorker,
+  unregisterWorker,
+  updateProgress,
+  abortWorker,
+  activeCount,
+  getMaxConcurrent,
+} from "../utils/simulator-registry";
 
 interface SimulatorRequest {
   runId: string;
@@ -13,9 +21,6 @@ interface SimulatorRequest {
   definition: SimulatorDefinition;
   customDefinitions?: Record<string, DataElementDef>;
 }
-
-const MAX_CONCURRENT_WORKERS = parseInt(process.env.MAX_CONCURRENT_WORKERS || "20", 10);
-let activeWorkers = 0;
 
 function resolveWorkerPath(): string {
   return path.resolve(process.cwd(), "server/workers/dist/simulator-worker.mjs");
@@ -35,6 +40,13 @@ export default defineEventHandler(async (event) => {
   if (!runId || !host || !port || !definition) {
     setResponseStatus(event, 400);
     return { error: "runId, host, port, and definition are required" };
+  }
+
+  const { maxTps, maxDurationMinutes } = useRuntimeConfig(event).public;
+  const limitError = checkLoadLimits(definition.loadParams, { maxTps, maxDurationMinutes });
+  if (limitError) {
+    setResponseStatus(event, 400);
+    return { error: limitError };
   }
 
   const { config } = buildWorkerConfig({
@@ -78,16 +90,28 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  if (activeWorkers >= MAX_CONCURRENT_WORKERS) {
+  const max = getMaxConcurrent();
+  if (activeCount() >= max) {
     setResponseStatus(event, 503);
-    return { error: "Too many concurrent simulations. Try again later." };
+    return {
+      error: `Concurrent simulation limit reached (${max}). Stop a running simulation and try again.`,
+      active: activeCount(),
+      max,
+    };
   }
 
   let worker: Worker;
   try {
     worker = new Worker(workerPath);
-    activeWorkers++;
-    registerWorker(runId, worker);
+    registerWorker(runId, worker, {
+      runId,
+      name: definition.name,
+      host,
+      port,
+      tps: definition.loadParams.tps,
+      durationMinutes: definition.loadParams.durationMinutes,
+      startedAt: Date.now(),
+    });
   } catch (err) {
     const detail =
       process.env.NODE_ENV === "prod"
@@ -99,6 +123,7 @@ export default defineEventHandler(async (event) => {
   }
 
   worker.on("message", (msg: WorkerOutMessage) => {
+    if (msg.type === "progress") updateProgress(runId, msg.data);
     sendEvent(msg.type, msg.data);
     if (msg.type === "complete" || (msg.type === "error" && msg.data.fatal)) {
       workerExited = true;
@@ -119,7 +144,6 @@ export default defineEventHandler(async (event) => {
   });
 
   worker.on("exit", (code) => {
-    activeWorkers--;
     unregisterWorker(runId);
     if (workerExited) return;
     workerExited = true;

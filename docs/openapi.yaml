@@ -111,7 +111,9 @@ paths:
                   complete, error.
                 type: string
         "400":
-          description: Invalid request parameters
+          description: >
+            Invalid request parameters, or load parameters exceed the configured
+            limits (max TPS / max duration).
           content:
             application/json:
               schema:
@@ -151,6 +153,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /api/simulator/active:
+    get:
+      summary: List running simulations
+      description: >
+        Returns the simulations currently running in this server process and the
+        concurrency limit. Powers the simulator page's running-simulations panel
+        and sidebar badge. The list is per-process (in-memory registry).
+      operationId: listActiveSimulators
+      responses:
+        "200":
+          description: Active simulations and the configured limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActiveSimulationsResponse"
 
 components:
   schemas:
@@ -284,6 +302,50 @@ components:
           description: >
             true if a running worker was found and aborted; false if no worker
             was registered for the runId (already finished or never started).
+
+    ActiveSimulationsResponse:
+      type: object
+      required: [max, active]
+      properties:
+        max:
+          type: integer
+          description: Configured concurrent-simulation limit (MAX_CONCURRENT_WORKERS)
+        active:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActiveSimulation"
+
+    ActiveSimulation:
+      type: object
+      required: [runId, name, host, port, tps, durationMinutes, startedAt, elapsedMs, sent, received, errors, stopping]
+      properties:
+        runId:
+          type: string
+        name:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+        tps:
+          type: integer
+        durationMinutes:
+          type: number
+        startedAt:
+          type: integer
+          description: Epoch milliseconds when the run started
+        elapsedMs:
+          type: integer
+          description: Milliseconds since the run started
+        sent:
+          type: integer
+        received:
+          type: integer
+        errors:
+          type: integer
+        stopping:
+          type: boolean
+          description: true once a stop/abort has been requested for this run
 
     SimulatorDefinition:
       type: object

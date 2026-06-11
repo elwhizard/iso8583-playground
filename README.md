@@ -52,6 +52,13 @@ Copy `.env.example` to `.env`. All variables have sensible defaults.
 | `NUXT_PUBLIC_ENABLE_SIMULATOR` | `true` | Show the Transaction Simulator tab |
 | `NUXT_PUBLIC_ENABLE_FLOW_TEST` | `true` | Show the Message Flow Test tab |
 
+### Simulator Limits
+
+| Variable | Default | Description |
+|---|---|---|
+| `NUXT_PUBLIC_MAX_TPS` | `300` | Max transactions/sec allowed per simulation |
+| `NUXT_PUBLIC_MAX_DURATION_MINUTES` | `180` | Max simulation duration in minutes (3h) |
+
 ### TCP Socket
 
 | Variable | Default | Description |
@@ -64,7 +71,7 @@ Copy `.env.example` to `.env`. All variables have sensible defaults.
 
 | Variable | Default | Description |
 |---|---|---|
-| `MAX_CONCURRENT_WORKERS` | `20` | Max concurrent simulator workers |
+| `MAX_CONCURRENT_WORKERS` | `3` | Max concurrent simulator runs (per server process) |
 | `WORKER_TERMINATE_GRACE_MS` | `2000` | Grace period before force-terminating (ms) |
 
 ---
