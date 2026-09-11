@@ -42,6 +42,19 @@ export interface SimulatorProgress {
   sent: number;
   received: number;
   errors: number;
+  /**
+   * Scheduled sends dropped because the connection pool was saturated
+   * (`inFlight >= poolSize`). Cumulative for the run. A non-zero value means the
+   * generator wanted to send but could not, so the shortfall against target TPS
+   * is pool/latency-bound rather than scheduler-bound.
+   */
+  skipped: number;
+  /**
+   * Rate the scheduler *attempted* (sent + skipped) in the last whole second,
+   * versus `currentTps` which is what was actually sent. Offered ≈ target with
+   * achieved below it isolates the bottleneck to the pool, not the timer.
+   */
+  offeredTps: number;
   currentTps: number;
   elapsed: number;
   flowCompleted: number;
@@ -77,7 +90,11 @@ export interface SimulatorResult {
   totalErrors: number;
   totalFlowCompleted: number;
   followUpSent: number;
+  /** Scheduled sends dropped due to pool saturation over the whole run. */
+  totalSkipped: number;
   actualTps: number;
+  /** (sent + skipped) / duration — the rate the scheduler attempted to offer. */
+  offeredTps: number;
   peakTps: number;
   duration: number;
   latency: {
@@ -100,6 +117,8 @@ export interface SimulatorWorkerConfig {
   host: string;
   port: number;
   rttMs: number;
+  /** Ceiling on derived pool size; the worker cannot read runtimeConfig itself. */
+  maxPoolSize?: number;
   definition: SimulatorDefinition;
   customDefinitions?: Record<number, DataElementDef>;
 }
@@ -138,4 +157,6 @@ export type WorkerOutMessage =
   | { type: "transaction"; data: TransactionRecord }
   | { type: "complete"; data: SimulatorResult }
   | { type: "error"; data: { message: string; fatal: boolean } }
+  /** Non-fatal condition the run continues through, e.g. a clamped pool size. */
+  | { type: "warning"; data: { message: string } }
   | { type: "debug"; data: Record<string, unknown> };

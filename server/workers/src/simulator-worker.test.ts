@@ -254,6 +254,52 @@ describe("simulator-worker", () => {
     expect(hasError).toBe(true);
   });
 
+  it("reports zero skipped sends when the pool keeps up", async () => {
+    mockPort.emit("message", { type: "start", config: makeConfig() });
+    await waitForMessage("complete");
+
+    const result = (getMessages("complete")[0] as {
+      data: { totalSkipped: number; offeredTps: number };
+    }).data;
+    expect(result.totalSkipped).toBe(0);
+    expect(typeof result.offeredTps).toBe("number");
+  });
+
+  it("counts skipped sends when the pool is saturated", async () => {
+    const config = makeConfig(5);
+    // Never resolves, so every borrowed slot stays occupied and inFlight pins at
+    // poolSize — the state that makes scheduleNext drop beats.
+    mockSendAndReceive.mockImplementation(() => new Promise(() => {}));
+
+    mockPort.emit("message", { type: "start", config });
+    await new Promise((r) => setTimeout(r, 1500));
+
+    postedMessages.length = 0;
+    mockPort.emit("message", { type: "abort" });
+    await waitForMessage("complete", 3000);
+
+    const result = (getMessages("complete")[0] as {
+      data: { totalSent: number; totalSkipped: number; actualTps: number; offeredTps: number };
+    }).data;
+
+    // poolSize = min(tps=100, 50); nothing ever completes, so sends stop at the cap
+    expect(result.totalSent).toBe(50);
+    expect(result.totalSkipped).toBeGreaterThan(0);
+    expect(result.offeredTps).toBeGreaterThan(result.actualTps);
+  });
+
+  it("progress exposes skipped and offeredTps", async () => {
+    mockPort.emit("message", { type: "start", config: makeConfig(0.02) });
+    await waitForMessage("complete", 10000);
+
+    const progressMsgs = getMessages("progress");
+    const p = (progressMsgs[progressMsgs.length - 1] as { data: Record<string, unknown> }).data;
+    expect(p).toHaveProperty("skipped");
+    expect(p).toHaveProperty("offeredTps");
+    expect(typeof p.skipped).toBe("number");
+    expect(typeof p.offeredTps).toBe("number");
+  });
+
   it("handles rampup load profile and completes", async () => {
     const config = makeConfig(0.05);
     config.definition.loadParams = {

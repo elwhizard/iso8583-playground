@@ -25,6 +25,7 @@ export function useSimulatorStream() {
   const responseCodeCounts = ref<Record<string, number>>({});
   const errorCounts = ref<Record<string, number>>({});
   const errorMessage = ref<string | null>(null);
+  const warningMessage = ref<string | null>(null);
   const debugInfo = ref<Record<string, unknown> | null>(null);
 
   let abortController: AbortController | null = null;
@@ -74,6 +75,7 @@ export function useSimulatorStream() {
     responseCodeCounts.value = {};
     errorCounts.value = {};
     errorMessage.value = null;
+    warningMessage.value = null;
     debugInfo.value = null;
     txBuffer.length = 0;
     responseTimes.length = 0;
@@ -126,6 +128,10 @@ export function useSimulatorStream() {
         }
         case "debug": {
           debugInfo.value = data as Record<string, unknown>;
+          break;
+        }
+        case "warning": {
+          warningMessage.value = (data as { message: string }).message;
           break;
         }
         case "error": {
@@ -281,6 +287,7 @@ export function useSimulatorStream() {
     responseTimes,
     errorCounts,
     errorMessage,
+    warningMessage,
     debugInfo,
     currentRunId,
     start,

@@ -14,7 +14,7 @@ Build, parse, send, and load-test ISO 8583 messages — a developer workbench fo
 | [**Message Parser**](./docs/USER_GUIDE.md#parse-an-incoming-message) | Paste a raw hex message to decode every field. Edit values inline and see the message regenerate in real time |
 | [**Send Message**](./docs/USER_GUIDE.md#build-and-send-your-first-message) | Transmit messages over TCP and compare sent vs. received elements with a color-coded diff view |
 | [**Flow Test**](./docs/USER_GUIDE.md#test-an-authorization-to-financial-flow) | Run a full `0100 → 0110 → 0200 → 0210` authorization-to-financial flow with conditional rules |
-| [**Simulator**](./docs/USER_GUIDE.md#run-a-load-test) | Load-test at 1-1000 TPS with real-time latency histograms, TPS charts, and downloadable ZIP reports |
+| [**Simulator**](./docs/USER_GUIDE.md#run-a-load-test) | Load-test at 1-1000 TPS with real-time latency histograms, TPS charts, and downloadable ZIP reports. Attributes any shortfall against the target rate to either the connection pool or the send scheduler |
 | [**Custom Specs**](./docs/USER_GUIDE.md#create-a-custom-specification) | Define or override data element definitions (DEs 1-128) and export/import as JSON |
 | [**ISO 20022 Converter**](./docs/USER_GUIDE.md#convert-between-iso-8583-and-iso-20022) | Convert ISO 8583 messages to and from ISO 20022 XML &mdash; supports cain (interchange), caaa (acceptor&harr;acquirer), and catp (ATM) families with a side-by-side mapping report |
 
@@ -23,6 +23,8 @@ See the [User Guide](./docs/USER_GUIDE.md) for step-by-step walkthroughs with re
 ---
 
 ## Quick Start
+
+Requires **Node 24.12+** and **npm 11+** (enforced by `engines` in `package.json`).
 
 ```bash
 npm install          # runs nuxt prepare postinstall
@@ -58,6 +60,7 @@ Copy `.env.example` to `.env`. All variables have sensible defaults.
 |---|---|---|
 | `NUXT_PUBLIC_MAX_TPS` | `300` | Max transactions/sec allowed per simulation |
 | `NUXT_PUBLIC_MAX_DURATION_MINUTES` | `180` | Max simulation duration in minutes (3h) |
+| `NUXT_PUBLIC_MAX_POOL_SIZE` | `64` | Ceiling on the connection-pool size derived per run. Keep `MAX_CONCURRENT_WORKERS` × this under the process `ulimit -n`, or socket creation fails with `EMFILE` |
 
 ### TCP Socket
 

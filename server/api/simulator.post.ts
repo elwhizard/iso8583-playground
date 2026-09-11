@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
     return { error: "runId, host, port, and definition are required" };
   }
 
-  const { maxTps, maxDurationMinutes } = useRuntimeConfig(event).public;
+  const { maxTps, maxDurationMinutes, maxPoolSize } = useRuntimeConfig(event).public;
   const limitError = checkLoadLimits(definition.loadParams, { maxTps, maxDurationMinutes });
   if (limitError) {
     setResponseStatus(event, 400);
@@ -54,6 +54,7 @@ export default defineEventHandler(async (event) => {
     host,
     port,
     rttMs: body.rttMs,
+    maxPoolSize,
     definition,
     customDefinitions,
   });
