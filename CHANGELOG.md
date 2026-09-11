@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-09-11
+
+### Added
+
+- **Connection-pool sizing derived from Little's law.** Pool size is now `tps × rttMs` with variance headroom instead of `min(tps, 50)`, which ignored latency entirely and could not reach the target rate against a slow host. Floored at the previous heuristic so no existing run profile gets a smaller pool, and capped by `NUXT_PUBLIC_MAX_POOL_SIZE` (default **64**) — the cap keeps `MAX_CONCURRENT_WORKERS` × pool size under a default `ulimit -n`, since exceeding it fails socket creation with `EMFILE`. A clamped pool is announced up front, over a new non-fatal `warning` SSE event, with the throughput ceiling it implies.
+- **Throughput shortfall attribution.** The simulator counts `skipped` sends — scheduled sends dropped because every pooled socket was busy — and reports `offeredTps` (sent + skipped) alongside `actualTps`, per second and for the run. Offered at target with achieved below it isolates the bottleneck to the pool; offered also below target means the send scheduler is behind. The run tab states that attribution directly and, when pool-bound, the ceiling the current pool and service time imply. Reports carry `offeredTps`, `skipped` and `skipRate`.
+- `engines` in `package.json`: Node >= 24.12, npm >= 11.
+
+### Fixed
+
+- The `h3` override is scoped to `devframe` rather than applied globally. `devframe` hard-pins the h3 v2 release candidate, which makes Nitro bind to v2's `readBody` and surfaces to clients as `{"error":"Invalid JSON body"}` on `/api/*`. Scoping confines the workaround to the package that needs it instead of forcing every consumer onto 1.x.
+
 ## [0.1.3] - 2026-06-12
 
 ### Added

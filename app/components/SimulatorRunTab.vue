@@ -143,9 +143,13 @@
       {{ connectError || errorMessage }}
     </Message>
 
+    <Message v-if="warningMessage" severity="warn" :closable="false">
+      {{ warningMessage }}
+    </Message>
+
     <template v-if="hasResults">
       <div class="stat-row" :class="{ five: definition?.responseFlow.enabled }">
-        <StatCard label="Actual TPS" :value="currentTps" tone="info" />
+        <StatCard label="Actual TPS" :value="currentTps" tone="info" :sub="tpsSub" />
         <StatCard label="Total Sent" :value="displayTotalSent.toLocaleString()" tone="info" :sub="sentBreakdown" />
         <StatCard label="Total Received" :value="displayTotalReceived.toLocaleString()" tone="success" :sub="receivedBreakdown" />
         <StatCard
@@ -162,6 +166,10 @@
           :sub="`${totalSent > 0 ? ((totalFlowCompleted / totalSent) * 100).toFixed(1) : '0.0'}%`"
         />
       </div>
+
+      <Message v-if="shortfallHint" :severity="shortfallHint.severity" :closable="false">
+        {{ shortfallHint.text }}
+      </Message>
 
       <div v-if="latencyStats" class="card">
         <h3 class="section-title">Response Time (ms)</h3>
@@ -277,6 +285,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useConfirm } from "primevue/useconfirm";
 import { useSimulatorStream } from "@/composables/useSimulatorStream";
+import { resolvePoolSize, sustainableTps } from "#shared/utils/simulator-pool";
 import { loadSimulatorFile } from "@/lib/simulator-file";
 import { downloadReport } from "@/lib/simulator-report";
 import { checkConnectivity } from "@/lib/tcp-service";
@@ -326,12 +335,17 @@ const {
   responseTimes,
   errorCounts,
   errorMessage,
+  warningMessage,
   debugInfo,
   currentRunId,
   start,
   stop,
   reset,
 } = stream;
+
+// Pool ceiling in effect for this deployment; shared with the worker so the
+// explained pool size always matches the one actually opened.
+const maxPoolSize = useRuntimeConfig().public.maxPoolSize as number;
 
 const confirm = useConfirm();
 const simulatorRuns = useSimulatorRunsStore();
@@ -471,6 +485,94 @@ const totalSent = computed(() => result.value?.totalSent ?? progress.value?.sent
 const totalReceived = computed(() => result.value?.totalReceived ?? progress.value?.received ?? 0);
 const totalErrors = computed(() => result.value?.totalErrors ?? progress.value?.errors ?? 0);
 const currentTps = computed(() => result.value?.actualTps ?? progress.value?.currentTps ?? 0);
+const totalSkipped = computed(() => result.value?.totalSkipped ?? progress.value?.skipped ?? 0);
+const offeredTps = computed(() => result.value?.offeredTps ?? progress.value?.offeredTps ?? 0);
+
+/** Share of scheduled sends the pool could not accept. */
+const skipRate = computed(() => {
+  const offered = totalSent.value + totalSkipped.value;
+  return offered > 0 ? (totalSkipped.value / offered) * 100 : 0;
+});
+
+const tpsSub = computed(() => {
+  const target = definition.value?.loadParams.tps;
+  if (!target) return undefined;
+  const parts = [`target ${target}`];
+  if (totalSkipped.value > 0) parts.push(`offered ${offeredTps.value}`);
+  return parts.join(" | ");
+});
+
+/** Pool size for this run, derived by the same rule the worker uses. */
+const poolSizing = computed(() => {
+  const lp = definition.value?.loadParams;
+  if (!lp) return null;
+  return resolvePoolSize(lp.tps, lp.rttMs ?? 100, maxPoolSize);
+});
+
+/**
+ * Mean time a pool slot is occupied per transaction. Not the same as mean
+ * response latency: latencyStats covers only *successful* responses, while a
+ * timed-out transaction holds its slot for the full RTT budget, and with a
+ * response flow enabled one slot spans both legs. Deriving service time from
+ * slot occupancy instead of latency keeps the ceiling honest in both cases.
+ */
+const serviceTimeMs = computed(() => {
+  const mean = latencyStats.value?.mean ?? 0;
+  if (mean <= 0 || totalSent.value === 0) return 0;
+
+  // A failed transaction held its slot for the full RTT budget but never entered
+  // the latency mean, so blend it back in at its true cost.
+  const errorShare = Math.min(1, totalErrors.value / totalSent.value);
+  const rtt = definition.value?.loadParams.rttMs ?? 100;
+  const perLeg = mean * (1 - errorShare) + rtt * errorShare;
+
+  // With a response flow, one slot spans both legs before it is released.
+  const legs = definition.value?.responseFlow.enabled ? 2 : 1;
+  return perLeg * legs;
+});
+
+/**
+ * Attributes a TPS shortfall to a cause. Skipped sends mean the pool was full,
+ * so the ceiling is poolSize/serviceTime (Little's law) — not the scheduler.
+ * With no skips the generator never blocked, so the shortfall is timer/CPU-bound.
+ */
+const shortfallHint = computed(() => {
+  const lp = definition.value?.loadParams;
+  const target = lp?.tps;
+  if (!target || !lp || !hasResults.value) return null;
+  if (currentTps.value >= target * 0.95) return null;
+
+  // Ramp-up holds TPS below target on purpose; that is not a shortfall.
+  if (lp.loadProfile === "rampup" && elapsed.value < (lp.rampUpMinutes ?? 1) * 60) {
+    return null;
+  }
+
+  const poolSize = poolSizing.value?.poolSize ?? 0;
+
+  if (skipRate.value >= 2) {
+    const ceiling = sustainableTps(poolSize, serviceTimeMs.value);
+    return {
+      severity: "warn" as const,
+      text:
+        `Pool-bound: ${totalSkipped.value.toLocaleString()} of ` +
+        `${(totalSent.value + totalSkipped.value).toLocaleString()} scheduled sends were dropped ` +
+        `(${skipRate.value.toFixed(1)}%) because all ${poolSize} connections were busy.` +
+        (ceiling
+          ? ` At ${Math.round(serviceTimeMs.value)}ms mean slot occupancy, ${poolSize} connections ` +
+            `cap throughput at ~${ceiling} TPS.`
+          : "") +
+        " Reduce latency on the target host, or lower the target TPS.",
+    };
+  }
+
+  return {
+    severity: "info" as const,
+    text:
+      `Generator-bound: the pool was never saturated (${totalSkipped.value} skipped), so the ` +
+      `shortfall is not the target host — the send scheduler is not keeping up with the ` +
+      `${(1000 / target).toFixed(2)}ms interval this target requires.`,
+  };
+});
 const errorRate = computed(() =>
   totalSent.value > 0 ? ((totalErrors.value / totalSent.value) * 100).toFixed(1) : "0.0",
 );
@@ -611,6 +713,7 @@ function onDownloadReport() {
       host: host.value,
       port: parseInt(port.value),
       rttMs: definition.value.loadParams.rttMs ?? 100,
+      maxPoolSize,
     },
     startedAt: startedAt.value || undefined,
   });

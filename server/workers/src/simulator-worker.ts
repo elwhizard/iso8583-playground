@@ -2,6 +2,7 @@ import { parentPort } from "worker_threads";
 import { generateMessage, parseMessage, type DataElementEntry } from "#shared/utils/iso8583";
 import { DATA_ELEMENTS, type DataElementDef } from "#shared/utils/iso8583-definitions";
 import { generateFieldValue } from "#shared/utils/field-generators";
+import { resolvePoolSize } from "#shared/utils/simulator-pool";
 import { TcpConnectionPool } from "@/server/utils/tcp-pool";
 import type {
   SimulatorDefinition,
@@ -83,12 +84,14 @@ async function runSimulation(
   portNum: number,
   rttMs: number,
   definition: SimulatorDefinition,
-  customDefinitions?: Record<number, DataElementDef>
+  customDefinitions?: Record<number, DataElementDef>,
+  maxPoolSize?: number
 ) {
   const { tps, durationMinutes, loadProfile, rampUpMinutes } = definition.loadParams;
   const totalDurationMs = durationMinutes * 60 * 1000;
   const intervalMs = 1000 / tps;
-  const poolSize = Math.min(tps, 50);
+  const sizing = resolvePoolSize(tps, rttMs, maxPoolSize);
+  const poolSize = sizing.poolSize;
   const isRampUp = loadProfile === "rampup";
   const rampUpMs = isRampUp ? (rampUpMinutes ?? 1) * 60 * 1000 : 0;
 
@@ -119,6 +122,23 @@ async function runSimulation(
     return;
   }
 
+  // State the ceiling rather than silently applying it: a clamped pool means the
+  // target TPS is arithmetically unreachable for this rttMs, so say so up front
+  // instead of leaving the operator to infer it from a shortfall.
+  if (sizing.clamped) {
+    const ceiling = Math.round(poolSize / (rttMs / 1000));
+    send({
+      type: "warning",
+      data: {
+        message:
+          `Target ${tps} TPS at ${rttMs}ms RTT needs ~${sizing.requested} connections, ` +
+          `but the pool is capped at ${sizing.maxPoolSize}. Throughput is limited to ` +
+          `~${ceiling} TPS. Raise NUXT_PUBLIC_MAX_POOL_SIZE, lower the target TPS, ` +
+          `or reduce the RTT budget.`,
+      },
+    });
+  }
+
   port.on("message", (msg: WorkerInMessage) => {
     if (msg.type === "abort") {
       aborted = true;
@@ -138,6 +158,12 @@ async function runSimulation(
   const tpsHistory: number[] = [];
   let currentSecondSent = 0;
   let inFlight = 0;
+  // Sends the scheduler wanted to make but couldn't because every pooled socket
+  // was busy. Tracked so a TPS shortfall can be attributed: skipped > 0 means
+  // pool/latency-bound, skipped ≈ 0 means the timer itself is falling behind.
+  let skipped = 0;
+  let currentSecondSkipped = 0;
+  let lastOfferedTps = 0;
 
   const startTime = Date.now();
   let lastSecondTime = startTime;
@@ -314,6 +340,15 @@ async function runSimulation(
       sent,
       received,
       errors,
+      skipped,
+      // Prefer the last whole-second bucket so offered and achieved are measured
+      // over the same window; fall back to a run average before the first tick.
+      offeredTps:
+        lastOfferedTps > 0
+          ? lastOfferedTps
+          : elapsed > 0
+            ? Math.round(((sent + skipped) / elapsed) * 10) / 10
+            : 0,
       currentTps:
         tpsHistory.length > 0
           ? tpsHistory[tpsHistory.length - 1]
@@ -348,7 +383,9 @@ async function runSimulation(
       totalErrors: errors,
       totalFlowCompleted: flowCompleted,
       followUpSent,
+      totalSkipped: skipped,
       actualTps: duration > 0 ? Math.round((sent / duration) * 10) / 10 : 0,
+      offeredTps: duration > 0 ? Math.round(((sent + skipped) / duration) * 10) / 10 : 0,
       peakTps,
       duration,
       latency: computeStats(responseTimes),
@@ -378,6 +415,9 @@ async function runSimulation(
       if (aborted || draining || Date.now() - startTime >= totalDurationMs) return;
       if (inFlight < poolSize) {
         sendTransaction();
+      } else {
+        skipped++;
+        currentSecondSkipped++;
       }
       scheduleNext();
     }, delay);
@@ -391,7 +431,9 @@ async function runSimulation(
     const now = Date.now();
     if (now - lastSecondTime >= 1000) {
       tpsHistory.push(currentSecondSent);
+      lastOfferedTps = currentSecondSent + currentSecondSkipped;
       currentSecondSent = 0;
+      currentSecondSkipped = 0;
       lastSecondTime = now;
     }
 
@@ -431,7 +473,7 @@ async function runSimulation(
 
 port.on("message", (msg: WorkerInMessage) => {
   if (msg.type === "start") {
-    const { host, port: portNum, rttMs, definition, customDefinitions } = msg.config;
-    runSimulation(host, portNum, rttMs, definition, customDefinitions);
+    const { host, port: portNum, rttMs, definition, customDefinitions, maxPoolSize } = msg.config;
+    runSimulation(host, portNum, rttMs, definition, customDefinitions, maxPoolSize);
   }
 });

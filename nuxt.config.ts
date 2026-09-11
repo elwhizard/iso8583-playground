@@ -98,6 +98,10 @@ export default defineNuxtConfig({
       // messages) and on the server (enforcement) for a single source of truth.
       maxTps: 300,
       maxDurationMinutes: 120,
+      // Ceiling on derived connection-pool size. Override via
+      // NUXT_PUBLIC_MAX_POOL_SIZE. Keep MAX_CONCURRENT_WORKERS × this under the
+      // process `ulimit -n`, or socket creation fails with EMFILE.
+      maxPoolSize: 64,
     },
   },
 

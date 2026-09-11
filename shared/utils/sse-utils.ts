@@ -10,6 +10,7 @@ export interface SimulatorRequestInput {
   host: string;
   port: number;
   rttMs?: number;
+  maxPoolSize?: number;
   definition: { loadParams?: { rttMs?: number } };
   customDefinitions?: Record<string, DataElementDef>;
 }
@@ -18,7 +19,7 @@ export function buildWorkerConfig(input: SimulatorRequestInput): {
   rttMs: number;
   config: SimulatorWorkerConfig;
 } {
-  const { runId, host, port, rttMs: bodyRttMs, definition, customDefinitions } = input;
+  const { runId, host, port, rttMs: bodyRttMs, maxPoolSize, definition, customDefinitions } = input;
   const rttMs = (definition?.loadParams as { rttMs?: number } | undefined)?.rttMs ?? bodyRttMs ?? 100;
 
   const config: SimulatorWorkerConfig = {
@@ -26,6 +27,7 @@ export function buildWorkerConfig(input: SimulatorRequestInput): {
     host,
     port,
     rttMs,
+    maxPoolSize,
     definition: definition as SimulatorWorkerConfig["definition"],
     customDefinitions: customDefinitions
       ? Object.fromEntries(

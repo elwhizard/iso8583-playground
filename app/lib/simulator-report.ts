@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { resolvePoolSize } from "#shared/utils/simulator-pool";
 import type {
   SimulatorDefinition,
   SimulatorResult,
@@ -10,6 +11,8 @@ interface ReportConfig {
   host: string;
   port: number;
   rttMs: number;
+  /** Pool ceiling in effect for the run; falls back to the shared default. */
+  maxPoolSize?: number;
 }
 
 interface ReportInput {
@@ -58,7 +61,14 @@ interface ReportJson {
     status: string;
     durationActual: number;
     durationPlanned: number;
-    throughput: { actualTps: number; targetTps: number; peakTps: number };
+    throughput: {
+      actualTps: number;
+      targetTps: number;
+      peakTps: number;
+      offeredTps: number;
+      skipped: number;
+      skipRate: string;
+    };
     totals: { sent: number; received: number; errors: number; flowCompleted: number };
     sentBreakdown: Array<{ mti: string; count: number }>;
     receivedBreakdown: Array<{ mti: string; count: number }>;
@@ -130,6 +140,9 @@ export function buildReportJson(input: ReportInput): ReportJson {
   const actualTps = result?.actualTps ?? progress?.currentTps ?? 0;
   const peakTps = result?.peakTps ?? (tpsHistory.length > 0 ? Math.max(...tpsHistory) : 0);
   const duration = result?.duration ?? progress?.elapsed ?? 0;
+  const totalSkipped = result?.totalSkipped ?? progress?.skipped ?? 0;
+  const offeredTps = result?.offeredTps ?? progress?.offeredTps ?? 0;
+  const offered = totalSent + totalSkipped;
 
   const latency = result?.latency ?? (sortedTimes.length > 0 ? {
     min: Math.round(sortedTimes[0]),
@@ -224,13 +237,24 @@ export function buildReportJson(input: ReportInput): ReportJson {
       host: config.host,
       port: config.port,
       rttMs: config.rttMs,
-      estimatedPoolSize: Math.min(definition.loadParams.tps, 50),
+      estimatedPoolSize: resolvePoolSize(
+        definition.loadParams.tps,
+        definition.loadParams.rttMs ?? config.rttMs,
+        config.maxPoolSize,
+      ).poolSize,
     },
     executiveSummary: {
       status,
       durationActual: Math.round(duration),
       durationPlanned: definition.loadParams.durationMinutes * 60,
-      throughput: { actualTps, targetTps: definition.loadParams.tps, peakTps },
+      throughput: {
+        actualTps,
+        targetTps: definition.loadParams.tps,
+        peakTps,
+        offeredTps,
+        skipped: totalSkipped,
+        skipRate: offered > 0 ? ((totalSkipped / offered) * 100).toFixed(2) + "%" : "0%",
+      },
       totals: {
         sent: sentBreakdown.reduce((sum, e) => sum + e.count, 0),
         received: receivedBreakdown.reduce((sum, e) => sum + e.count, 0),
@@ -299,6 +323,12 @@ export function buildSummaryText(report: ReportJson): string {
   lines.push(`  Status:          ${s.status.toUpperCase()}`);
   lines.push(`  Duration:        ${s.durationActual}s / ${s.durationPlanned}s planned`);
   lines.push(`  Throughput:      ${s.throughput.actualTps} TPS (target: ${s.throughput.targetTps}, peak: ${s.throughput.peakTps})`);
+  if (s.throughput.skipped > 0) {
+    lines.push(
+      `  Offered:         ${s.throughput.offeredTps} TPS  ` +
+        `(${s.throughput.skipped.toLocaleString()} sends dropped, ${s.throughput.skipRate} — pool saturated)`,
+    );
+  }
   lines.push(`  Sent:            ${s.totals.sent.toLocaleString()}`);
   for (const b of s.sentBreakdown) {
     lines.push(`    ${b.mti}:${" ".repeat(Math.max(1, 11 - b.mti.length))}${b.count.toLocaleString()}`);
