@@ -88,17 +88,23 @@ When ready, click **Send** to transfer the modified message to the Send tab.
 
 ## Test an Authorization-to-Financial Flow
 
-A typical card payment involves two message pairs:
+A typical card payment involves two message pairs, and often a third:
 1. **Authorization**: `0100` (request) &rarr; `0110` (response)
 2. **Financial**: `0200` (request) &rarr; `0210` (response)
+3. **Reversal** (optional): `0420` (request) &rarr; `0430` (response)
 
-The **Flow Test** tab executes both pairs in sequence with rules that transform the authorization response into the financial request.
+The **Flow Test** tab executes these exchanges in sequence. Each one inherits the
+previous request and applies rules that read the previous response, so identifying
+fields such as DE11 (STAN), DE37 (RRN) and DE4 (amount) carry forward automatically.
 
 ### 1. Set up the connection
 
 Enter the host, port, and RTT timeout for your test endpoint.
 
-### 2. Build the 0100 request
+### 2. Build the authorization request
+
+The request MTI defaults to `0100` and the expected response to `0110`; both are
+editable. Leave **Expect Response** blank to accept whatever MTI comes back.
 
 Add elements manually or click **Parse & Import** to paste an existing hex message. A typical authorization request:
 
@@ -113,13 +119,14 @@ Add elements manually or click **Parse & Import** to paste an existing hex messa
 | 42 | Merchant ID | `MERCHANT000001` |
 | 49 | Currency Code | `840` |
 
-### 3. Define the 0200 rules
+### 3. Define the financial rules
 
-The rules transform the 0110 response into the 0200 financial request. Common patterns:
+The rules transform the authorization response into the financial request. Fields no
+rule touches are inherited from the authorization unchanged. Common patterns:
 
 **Copy the authorization ID into the financial request:**
 - When: Always
-- Set: DE 38 &rarr; Copy source (from the 0110 response)
+- Set: DE 38 &rarr; Copy from response, source DE 38
 
 **Carry forward the response code conditionally:**
 - When: DE 39 == `00`
@@ -133,12 +140,37 @@ Rules execute top to bottom. The UI shows warning badges for:
 - **Dead rules** &mdash; unconditionally overwritten by a later "Always" rule
 - **Overlapping rules** &mdash; same target field set by multiple rules (last one wins)
 
-### 4. Run and review
+### 4. Add a reversal (optional)
+
+Open **Reversal** and tick *Send a reversal after the financial transaction*. The
+reversal inherits the financial request, so DE4, DE11 and DE37 already reference the
+transaction being reversed.
+
+**When it fires** &mdash; the *Send reversal* dropdown:
+
+| Trigger | Fires when |
+|---------|-----------|
+| Always | After every financial transaction, whatever came back |
+| On decline | DE39 differs from the **Approved DE39** code (default `00`) |
+| On timeout | The financial transaction got no usable response |
+| Never | Never &mdash; compare runs without changing the rest of the setup |
+
+**Build DE90 from the original** stamps the 42-character Original Data Elements field
+(original MTI + DE11 + DE7 + DE32 + DE33, each zero-filled to width). This is what
+identifies the transaction being reversed; leave it on unless your host expects DE90 in
+a different layout.
+
+### 5. Run and review
 
 Click **Run Flow Test**. The results panel shows:
-- **Stats** &mdash; total time, per-step RTTs, and delay between pairs
+- **Flow strip** &mdash; every exchange at a glance with its request MTI, response MTI, verdict and RTT. A reversal that did not fire is shown dashed with the reason.
+- **Stats** &mdash; total time, per-exchange RTTs, and total delay
 - **Rules Applied** &mdash; which rules matched during execution
-- **Steps** &mdash; expand any step (Send 0100, Receive 0110, Delay, Send 0200, Receive 0210) to see the raw message and parsed data elements
+- **Steps** &mdash; expand any step to see the raw message and parsed data elements
+
+Each response carries a verdict: **OK**, **Declined** (DE39 is not the approved code),
+**Wrong MTI** (the response MTI is not the expected one), or **No response** (nothing
+usable came back).
 
 ---
 
@@ -319,6 +351,8 @@ MTI (4 digits) + Bitmap (16 or 32 hex chars) + Data Elements
 | `0210` | Financial response |
 | `0400` | Reversal request |
 | `0410` | Reversal response |
+| `0420` | Reversal advice (Flow Test default) |
+| `0430` | Reversal advice response |
 | `0800` | Network management request |
 | `0810` | Network management response |
 

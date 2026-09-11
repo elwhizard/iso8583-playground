@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-09-12
+
+### Added
+
+- **Flow Test reversal.** An optional `0420` → `0430` exchange chained after the financial transaction. It inherits the financial request, so DE11 (STAN), DE37 (RRN) and DE4 (amount) already reference the transaction being reversed. When it fires is operator-selectable — **always**, **on decline** (DE39 differs from a configurable approved code), **on timeout**, or **never** — and a reversal that does not fire is reported with the reason rather than silently absent.
+- **DE90 construction.** Optional "Build DE90 from the original" stamps the 42-character Original Data Elements field (original MTI + DE11 + DE7 + DE32 + DE33, each zero-filled to width).
+- **Response verdicts in the Flow Test.** Every exchange is judged **OK** / **Declined** / **Wrong MTI** / **No response** — the first response-MTI validation in the app. A flow strip above the results shows each exchange with its request MTI, response MTI, verdict and RTT, and per-element provenance distinguishes inherited from rule-set and DE90-built fields.
+
+### Fixed
+
+- **Flow Test rule `Copy source` was dead under `When: Always`.** The rule engine only honoured `copy` for conditional rules, so an unconditional copy silently wrote the literal value instead. Unconditional copy now works as the user guide documents, the composer offers a source picker for it, and a copy whose source field is absent is skipped rather than writing an empty value.
+- **A response too short to parse was silently discarded.** It now produces an explicit **No response** verdict — the condition an on-timeout reversal triggers on. A send that throws is caught and classified per exchange instead of aborting the run, so a timed-out financial transaction still reaches the reversal.
+
+### Changed
+
+- Flow Test configuration cards are named for what they are — **Authorization**, **Financial**, **Reversal** — each showing its own MTI pair, instead of numbered steps. All three MTIs are editable; previously the first was hard-coded to `0100`.
+- The Flow Test engine moved to `app/lib/flow-test.ts` and runs as a chain of exchanges rather than hand-unrolled halves, with the rule composer extracted to a reusable component. This is the feature's first test coverage.
+
 ## [0.1.4] - 2026-09-11
 
 ### Added

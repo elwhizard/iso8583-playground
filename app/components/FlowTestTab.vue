@@ -23,7 +23,24 @@
       </div>
 
       <div class="card">
-        <h3 class="section-title">0100 Request Template</h3>
+        <h3 class="section-title">
+          Authorization
+          <span class="mti-pair mono">{{ authMti }} → {{ authResponseMti || "any" }}</span>
+        </h3>
+
+        <div class="conn-grid">
+          <div class="field">
+            <label class="lbl">Request MTI</label>
+            <InputText :model-value="authMti" maxlength="4" size="small" class="full mono"
+              @update:model-value="(v) => authMti = mti(v)" />
+          </div>
+          <div class="field">
+            <label class="lbl">Expect Response</label>
+            <InputText :model-value="authResponseMti" maxlength="4" size="small" class="full mono"
+              placeholder="any"
+              @update:model-value="(v) => authResponseMti = mti(v)" />
+          </div>
+        </div>
 
         <div class="raw-import">
           <label class="lbl">Import from Raw ISO 8583 Message</label>
@@ -83,15 +100,25 @@
 
       <div class="card">
         <button class="collapsible-head" @click="showRules = !showRules">
-          <span>0200 Rules ({{ rules.length }})</span>
+          <span>
+            Financial
+            <span class="mti-pair mono">{{ baseMti }} → {{ baseResponseMti || "any" }}</span>
+            <span v-if="rules.length > 0" class="hint inline">{{ rules.length }} rules</span>
+          </span>
           <i :class="['pi', showRules ? 'pi-chevron-up' : 'pi-chevron-down']" />
         </button>
         <div v-if="showRules" class="collapsible-body">
           <div class="conn-grid">
             <div class="field">
-              <label class="lbl">Base MTI</label>
+              <label class="lbl">Request MTI</label>
               <InputText :model-value="baseMti" maxlength="4" size="small" class="full mono"
-                @update:model-value="(v) => baseMti = (v ?? '').replace(/[^0-9]/g, '').slice(0, 4)" />
+                @update:model-value="(v) => baseMti = mti(v)" />
+            </div>
+            <div class="field">
+              <label class="lbl">Expect Response</label>
+              <InputText :model-value="baseResponseMti" maxlength="4" size="small" class="full mono"
+                placeholder="any"
+                @update:model-value="(v) => baseResponseMti = mti(v)" />
             </div>
             <div class="field">
               <label class="lbl">Delay (ms)</label>
@@ -99,154 +126,87 @@
             </div>
           </div>
 
-          <p class="hint">
-            Rules run top-to-bottom on the 0110 response to build the 0200.
-            <span class="mono">Always</span> rules apply unconditionally;
-            <span class="mono">When</span> rules apply on match.
-          </p>
+          <FlowRuleEditor
+            :rules="rules"
+            id-prefix="fin"
+            hint="Rules run top-to-bottom against the authorization response to build this request. Fields no rule touches are inherited from the authorization."
+            empty-text="No rules — this request mirrors the authorization."
+            @update:rules="(v) => rules = v"
+          />
+        </div>
+      </div>
 
-          <!-- Composer -->
-          <div class="rule-composer">
-            <span class="composer-title">{{ editingRuleId ? "Edit rule" : "Build rule" }}</span>
-            <div class="composer-row">
-              <span class="rule-chip">When</span>
-              <Select
-                v-model="draft.when"
-                :options="[
-                  { value: 'always', label: 'Always' },
-                  { value: 'match', label: 'When…' },
-                ]"
-                option-label="label"
-                option-value="value"
-                size="small"
-                class="rule-when"
-              />
+      <div class="card">
+        <button class="collapsible-head" @click="showReversal = !showReversal">
+          <span>
+            Reversal
+            <span v-if="reversalEnabled" class="mti-pair mono">
+              {{ reversalMti }} → {{ reversalResponseMti || "any" }}
+            </span>
+            <span v-else class="hint inline">not sent</span>
+          </span>
+          <i :class="['pi', showReversal ? 'pi-chevron-up' : 'pi-chevron-down']" />
+        </button>
+        <div v-if="showReversal" class="collapsible-body">
+          <div class="check-row">
+            <Checkbox v-model="reversalEnabled" :binary="true" input-id="ft-reversal-enabled" />
+            <label for="ft-reversal-enabled">Send a reversal after the financial transaction</label>
+          </div>
 
-              <template v-if="draft.when === 'match'">
+          <template v-if="reversalEnabled">
+            <div class="conn-grid">
+              <div class="field">
+                <label class="lbl">Request MTI</label>
+                <InputText :model-value="reversalMti" maxlength="4" size="small" class="full mono"
+                  @update:model-value="(v) => reversalMti = mti(v)" />
+              </div>
+              <div class="field">
+                <label class="lbl">Expect Response</label>
+                <InputText :model-value="reversalResponseMti" maxlength="4" size="small" class="full mono"
+                  placeholder="any"
+                  @update:model-value="(v) => reversalResponseMti = mti(v)" />
+              </div>
+              <div class="field">
+                <label class="lbl">Delay (ms)</label>
+                <InputNumber v-model="reversalDelayMs" :min="0" :max="60000" size="small" class="full" />
+              </div>
+            </div>
+
+            <div class="conn-grid">
+              <div class="field span-2">
+                <label class="lbl">Send reversal</label>
                 <Select
-                  :model-value="fieldToken(draft.sourceKind, draft.sourceDE)"
-                  :options="fieldOptions"
+                  v-model="reversalTrigger"
+                  :options="TRIGGER_OPTIONS"
                   option-label="label"
                   option-value="value"
-                  filter
                   size="small"
-                  class="rule-field"
-                  @update:model-value="(v) => setDraftField('source', v)"
+                  class="full"
                 />
-                <Select
-                  v-model="draft.operator"
-                  :options="[
-                    { value: 'equals', label: '==' },
-                    { value: 'not-equals', label: '!=' },
-                  ]"
-                  option-label="label"
-                  option-value="value"
-                  size="small"
-                  class="rule-op"
-                />
-                <InputText
-                  v-model="draft.sourceValue"
-                  placeholder="value"
-                  size="small"
-                  class="rule-val mono"
-                />
-              </template>
-
-              <span class="rule-chip">Set</span>
-              <Select
-                :model-value="fieldToken(draft.targetKind, draft.targetDE)"
-                :options="fieldOptions"
-                option-label="label"
-                option-value="value"
-                filter
-                size="small"
-                class="rule-field"
-                @update:model-value="(v) => setDraftField('target', v)"
-              />
-
-              <Select
-                v-if="draft.when === 'match'"
-                v-model="draft.action"
-                :options="[
-                  { value: 'set', label: 'Set to' },
-                  { value: 'copy', label: 'Copy source' },
-                ]"
-                option-label="label"
-                option-value="value"
-                size="small"
-                class="rule-action"
-              />
-              <span v-else class="rule-eq">=</span>
-
-              <InputText
-                v-if="draft.when === 'always' || draft.action === 'set'"
-                v-model="draft.value"
-                placeholder="value"
-                size="small"
-                class="rule-val mono"
-              />
+              </div>
+              <div class="field">
+                <label class="lbl">Approved DE39</label>
+                <InputText v-model="approvedCode" maxlength="3" size="small" class="full mono" />
+              </div>
             </div>
-            <div class="composer-actions">
-              <Button v-if="editingRuleId" size="small" severity="secondary" outlined
-                label="Cancel" @click="cancelRuleEdit" />
-              <Button size="small"
-                :icon="editingRuleId ? 'pi pi-check' : 'pi pi-plus'"
-                :label="editingRuleId ? 'Save' : 'Add Rule'"
-                @click="saveDraft" />
-            </div>
-          </div>
+            <p class="hint">{{ TRIGGER_HINTS[reversalTrigger] }}</p>
 
-          <!-- Committed rules -->
-          <div v-if="rules.length > 0" class="rules-list">
-            <div
-              v-for="(rule, idx) in rules"
-              :key="rule.id"
-              class="rule-row"
-              :class="{ editing: editingRuleId === rule.id }"
-            >
-              <span class="rule-num">#{{ idx + 1 }}</span>
-              <span class="rule-text">
-                <template v-if="rule.when === 'always'">
-                  <span class="rule-chip">Always</span>
-                </template>
-                <template v-else>
-                  <span class="rule-chip">When</span>
-                  <span class="mono accent">{{ fieldLabel(rule.sourceKind, rule.sourceDE) }}</span>
-                  <span class="rule-op-text">{{ rule.operator === "equals" ? "==" : "!=" }}</span>
-                  <span class="mono">"{{ rule.sourceValue }}"</span>
-                </template>
-                <i class="pi pi-arrow-right rule-sep" />
-                <span class="rule-chip">Set</span>
-                <span class="mono accent">{{ fieldLabel(rule.targetKind, rule.targetDE) }}</span>
-                <span class="rule-eq">=</span>
-                <template v-if="rule.when === 'match' && rule.action === 'copy'">
-                  <span class="hint inline">copy source</span>
-                </template>
-                <template v-else>
-                  <span class="mono">"{{ rule.value }}"</span>
-                </template>
-              </span>
-              <span class="rule-actions">
-                <Button size="small" text icon="pi pi-pencil" @click="startEditRule(rule.id)" />
-                <Button size="small" text severity="danger" icon="pi pi-trash" @click="removeRule(rule.id)" />
-              </span>
+            <div class="check-row">
+              <Checkbox v-model="reversalBuildDe90" :binary="true" input-id="ft-de90" />
+              <label for="ft-de90">
+                Build DE90 from the original message
+                <span class="hint inline">MTI + DE11 + DE7 + DE32 + DE33</span>
+              </label>
             </div>
-          </div>
-          <p v-else class="empty-rules">
-            No rules — output 0200 mirrors the 0100 template.
-          </p>
 
-          <div v-if="ruleWarnings.length > 0" class="rule-warnings">
-            <div
-              v-for="(w, i) in ruleWarnings"
-              :key="i"
-              class="rule-warn"
-              :class="w.severity"
-            >
-              <i :class="['pi', w.severity === 'dead' ? 'pi-exclamation-triangle' : 'pi-info-circle']" />
-              <span>{{ w.message }}</span>
-            </div>
-          </div>
+            <FlowRuleEditor
+              :rules="reversalRules"
+              id-prefix="rev"
+              hint="Rules run against the financial response. DE11, DE37 and DE4 are inherited from the financial request automatically — add rules only for what must differ."
+              empty-text="No rules — the reversal inherits the financial request unchanged."
+              @update:rules="(v) => reversalRules = v"
+            />
+          </template>
         </div>
       </div>
 
@@ -274,16 +234,38 @@
       <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
 
       <div v-if="running && currentStep" class="card">
-        <h3 class="section-title">Currently {{ STEP_LABELS[currentStep] }}</h3>
+        <h3 class="section-title">Currently {{ currentStep }}</h3>
         <ProgressBar mode="indeterminate" style="height: 0.5rem" />
       </div>
 
       <div v-if="results" class="card">
         <h3 class="section-title">Flow Results</h3>
+
+        <!-- Flow strip: the whole run at a glance, exchange by exchange. -->
+        <div class="flow-strip">
+          <template v-for="(exchange, i) in results.exchanges" :key="exchange.key">
+            <i v-if="i > 0" class="pi pi-angle-right strip-sep" />
+            <div class="strip-exchange" :class="exchange.verdict" :title="exchange.skipReason || exchange.label">
+              <span class="strip-mti mono">{{ exchange.requestMti }}</span>
+              <i class="pi pi-arrow-right strip-arrow" />
+              <span class="strip-mti mono">{{ exchange.responseMti ?? "—" }}</span>
+              <span class="strip-verdict">{{ VERDICT_LABELS[exchange.verdict] }}</span>
+              <span v-if="exchange.rttMs > 0" class="strip-rtt mono">{{ exchange.rttMs }}ms</span>
+            </div>
+          </template>
+        </div>
+
+        <p v-for="exchange in skippedExchanges" :key="`skip-${exchange.key}`" class="skip-note">
+          <i class="pi pi-info-circle" />
+          <span>{{ exchange.label }} not sent — {{ exchange.skipReason }}</span>
+        </p>
+
         <div class="stats-summary">
           <div><span class="hint">Total Time </span><strong class="mono">{{ results.totalTimeMs }}ms</strong></div>
-          <div><span class="hint">RTT 0100 </span><strong class="mono">{{ results.rtt0100 }}ms</strong></div>
-          <div><span class="hint">RTT 0200 </span><strong class="mono">{{ results.rtt0200 }}ms</strong></div>
+          <div v-for="exchange in sentExchanges" :key="`rtt-${exchange.key}`">
+            <span class="hint">RTT {{ exchange.requestMti }} </span>
+            <strong class="mono">{{ exchange.rttMs }}ms</strong>
+          </div>
           <div v-if="results.delayApplied > 0"><span class="hint">Delay </span><strong class="mono">{{ results.delayApplied }}ms</strong></div>
         </div>
 
@@ -297,19 +279,22 @@
         <div class="steps">
           <div
             v-for="(step, idx) in results.steps"
-            :key="`${step.step}-${idx}`"
+            :key="`${step.key}-${idx}`"
             class="step"
             :class="{ error: !!step.error }"
           >
-            <div class="step-head" @click="toggleStep(`${step.step}-${idx}`)">
+            <div class="step-head" @click="toggleStep(`${step.key}-${idx}`)">
               <span>
                 <i class="pi pi-circle-fill step-dot" />
                 <strong>{{ step.label }}</strong>
                 <span v-if="step.responseTime" class="hint inline">{{ step.responseTime }}ms</span>
+                <span v-if="step.verdict" class="verdict-chip" :class="step.verdict">
+                  {{ VERDICT_LABELS[step.verdict] }}
+                </span>
               </span>
-              <i :class="['pi', expandedSteps.has(`${step.step}-${idx}`) ? 'pi-chevron-up' : 'pi-chevron-down']" />
+              <i :class="['pi', expandedSteps.has(`${step.key}-${idx}`) ? 'pi-chevron-up' : 'pi-chevron-down']" />
             </div>
-            <div v-if="expandedSteps.has(`${step.step}-${idx}`)" class="step-body">
+            <div v-if="expandedSteps.has(`${step.key}-${idx}`)" class="step-body">
               <div v-if="step.rawSent">
                 <p class="hint">Sent:</p>
                 <pre class="raw-msg">{{ step.rawSent }}</pre>
@@ -317,6 +302,11 @@
               <div v-if="step.rawReceived">
                 <p class="hint">Received:</p>
                 <pre class="raw-msg">{{ step.rawReceived }}</pre>
+              </div>
+              <div v-if="step.provenance && step.provenance.size > 0" class="legend">
+                <span class="prov-key rule" />Set by rule
+                <span class="prov-key de90" />Built DE90
+                <span class="prov-key inherited" />Inherited
               </div>
               <div v-if="step.parsed">
                 <p class="hint">MTI: <span class="mono">{{ step.parsed.mti }}</span></p>
@@ -329,6 +319,9 @@
                   max-height="16rem"
                 />
               </div>
+              <div v-if="step.generateErrors && step.generateErrors.length > 0" class="err">
+                <p v-for="(e, i) in step.generateErrors" :key="i">{{ e }}</p>
+              </div>
               <div v-if="step.error" class="err">{{ step.error }}</div>
             </div>
           </div>
@@ -336,14 +329,14 @@
       </div>
 
       <div v-if="!results && !running && !error" class="empty-state">
-        <p>Build a 0100 request, optionally add 0200 rules, then click "Run Flow Test"</p>
+        <p>Build an authorization request, optionally add rules and a reversal, then click "Run Flow Test"</p>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, ref } from "vue";
 import {
   generateMessage,
   parseMessage,
@@ -351,57 +344,90 @@ import {
   type MessageLengthType,
   type ParsedMessage,
 } from "#shared/utils/iso8583";
+import {
+  buildDe90,
+  buildExchange,
+  evaluateResponse,
+  reversalSkipReason,
+  shouldRunReversal,
+  stripLengthHeader,
+  type FieldSource,
+  type FlowRule,
+  type ExchangeKey,
+  type ExchangeOutcome,
+  type ExchangeVerdict,
+  type ReversalTrigger,
+} from "@/lib/flow-test";
 import { sendTcpMessage, checkConnectivity } from "@/lib/tcp-service";
 import { useDefinitionStore } from "@/stores/definition";
 
-interface FlowRule {
-  id: string;
-  // WHEN (condition)
-  when: "always" | "match";
-  sourceKind: "mti" | "de";
-  sourceDE: number; // used when sourceKind === "de"
-  operator: "equals" | "not-equals";
-  sourceValue: string;
-  // SET (action)
-  targetKind: "mti" | "de";
-  targetDE: number; // used when targetKind === "de"
-  action: "copy" | "set"; // "copy" only meaningful when when === "match"
-  value: string; // used when action === "set"
-}
-
-type FlowStepName =
-  | "send-0100"
-  | "recv-0110"
-  | "delay"
-  | "send-0200"
-  | "recv-0210";
+/** An exchange either ran and got a verdict, or never ran at all. */
+type ExchangeStatus = ExchangeVerdict | "skipped";
 
 interface FlowStepResult {
-  step: FlowStepName;
+  key: string;
   label: string;
   timestamp: number;
   rawSent?: string;
   rawReceived?: string;
   parsed?: ParsedMessage;
+  provenance?: Map<number, FieldSource>;
   responseTime?: number;
+  verdict?: ExchangeVerdict;
+  generateErrors?: string[];
   error?: string;
+}
+
+interface FlowExchangeResult {
+  key: ExchangeKey;
+  label: string;
+  requestMti: string;
+  responseMti: string | null;
+  rttMs: number;
+  verdict: ExchangeStatus;
+  skipReason?: string;
 }
 
 interface FlowResults {
   steps: FlowStepResult[];
+  exchanges: FlowExchangeResult[];
   totalTimeMs: number;
-  rtt0100: number;
-  rtt0200: number;
   delayApplied: number;
   conditionsApplied: string[];
 }
 
-const STEP_LABELS: Record<FlowStepName, string> = {
-  "send-0100": "Sending 0100...",
-  "recv-0110": "Waiting for 0110...",
-  delay: "Applying delay...",
-  "send-0200": "Sending 0200...",
-  "recv-0210": "Waiting for 0210...",
+/** What an exchange needs in order to run. One shape for all three. */
+interface ExchangeSpec {
+  key: ExchangeKey;
+  label: string;
+  mti: string;
+  expectedResponseMti: string;
+  rules: FlowRule[];
+  delayMs: number;
+  /** Reversal only: stamp DE90 from the original message. */
+  de90From?: { mti: string; elements: DataElementEntry[] };
+}
+
+const VERDICT_LABELS: Record<ExchangeStatus, string> = {
+  ok: "OK",
+  declined: "Declined",
+  "mti-mismatch": "Wrong MTI",
+  "no-response": "No response",
+  skipped: "Skipped",
+};
+
+const TRIGGER_OPTIONS: { value: ReversalTrigger; label: string }[] = [
+  { value: "always", label: "Always" },
+  { value: "on-decline", label: "On decline" },
+  { value: "on-timeout", label: "On timeout" },
+  { value: "never", label: "Never" },
+];
+
+const TRIGGER_HINTS: Record<ReversalTrigger, string> = {
+  always: "The reversal is sent after every financial transaction, whatever the response.",
+  "on-decline": "The reversal is sent only when DE39 comes back different from the approved code.",
+  "on-timeout": "The reversal is sent only when the financial transaction got no usable response.",
+  never: "The reversal is never sent — useful for comparing runs without changing the rest of the setup.",
 };
 
 const definition = useDefinitionStore();
@@ -417,24 +443,37 @@ const rawImportError = ref<string | null>(null);
 const editingDE = ref<number | null>(null);
 const editOriginalValue = ref("");
 
-const baseMti = ref("0200");
-const delayMs = ref(0);
+const authMti = ref("0100");
+const authResponseMti = ref("0110");
 
+const baseMti = ref("0200");
+const baseResponseMti = ref("0210");
+const delayMs = ref(0);
 const rules = ref<FlowRule[]>([]);
 const showRules = ref(true);
-let ruleId = 0;
+
+const reversalEnabled = ref(false);
+const reversalMti = ref("0420");
+const reversalResponseMti = ref("0430");
+const reversalTrigger = ref<ReversalTrigger>("always");
+const approvedCode = ref("00");
+const reversalDelayMs = ref(0);
+const reversalBuildDe90 = ref(true);
+const reversalRules = ref<FlowRule[]>([]);
+const showReversal = ref(false);
 
 const running = ref(false);
-const currentStep = ref<FlowStepName | null>(null);
+const currentStep = ref<string | null>(null);
 const results = ref<FlowResults | null>(null);
 const error = ref<string | null>(null);
 
 const expandedSteps = ref(new Set<string>());
 
-const availableElements = computed(() =>
-  Object.values(definition.definitions)
-    .sort((a, b) => a.id - b.id)
-    .map((de) => ({ id: de.id, label: `DE${de.id} - ${de.name}` })),
+const sentExchanges = computed(() =>
+  (results.value?.exchanges ?? []).filter((e) => e.verdict !== "skipped"),
+);
+const skippedExchanges = computed(() =>
+  (results.value?.exchanges ?? []).filter((e) => e.verdict === "skipped"),
 );
 
 const selectableElements = computed(() => {
@@ -448,27 +487,9 @@ const selectableElements = computed(() => {
     }));
 });
 
-// MTI + every DE as a single Select option list (MTI first).
-const fieldOptions = computed(() => [
-  { label: "MTI", value: "mti" },
-  ...availableElements.value.map((de) => ({
-    label: de.label,
-    value: `de:${de.id}`,
-  })),
-]);
-
-function fieldToken(kind: "mti" | "de", de: number): string {
-  return kind === "mti" ? "mti" : `de:${de}`;
-}
-
-function parseFieldToken(token: string): { kind: "mti" | "de"; de?: number } {
-  return token === "mti"
-    ? { kind: "mti" }
-    : { kind: "de", de: Number(token.slice(3)) };
-}
-
-function fieldLabel(kind: "mti" | "de", de: number): string {
-  return kind === "mti" ? "MTI" : `DE${de}`;
+/** MTI inputs accept digits only, four at most. */
+function mti(v: string | undefined): string {
+  return (v ?? "").replace(/[^0-9]/g, "").slice(0, 4);
 }
 
 function addElement() {
@@ -529,169 +550,11 @@ function handleRawImport() {
   rawImportError.value = "Failed to parse. Check that the raw ISO 8583 message is valid.";
 }
 
-function nextUnusedDE(): number {
-  const used = new Set(
-    rules.value.filter((r) => r.targetKind === "de").map((r) => r.targetDE),
-  );
-  const next = Object.values(definition.definitions).find((de) => !used.has(de.id));
-  return next ? next.id : 39;
-}
-
-function makeDraft(): Omit<FlowRule, "id"> {
-  return {
-    when: "always",
-    sourceKind: "de",
-    sourceDE: 39,
-    operator: "equals",
-    sourceValue: "",
-    targetKind: "de",
-    targetDE: nextUnusedDE(),
-    action: "set",
-    value: "",
-  };
-}
-
-const draft = reactive(makeDraft());
-const editingRuleId = ref<string | null>(null);
-
-function resetDraft() {
-  Object.assign(draft, makeDraft());
-}
-
-function setDraftField(slot: "source" | "target", token: string) {
-  const parsed = parseFieldToken(token);
-  if (slot === "source") {
-    draft.sourceKind = parsed.kind;
-    if (parsed.de !== undefined) draft.sourceDE = parsed.de;
-  } else {
-    draft.targetKind = parsed.kind;
-    if (parsed.de !== undefined) draft.targetDE = parsed.de;
-  }
-}
-
-function saveDraft() {
-  if (editingRuleId.value) {
-    const id = editingRuleId.value;
-    rules.value = rules.value.map((r) => (r.id === id ? { ...draft, id } : r));
-    editingRuleId.value = null;
-  } else {
-    rules.value = [...rules.value, { ...draft, id: `rule-${++ruleId}` }];
-  }
-  resetDraft();
-}
-
-function startEditRule(id: string) {
-  const rule = rules.value.find((r) => r.id === id);
-  if (!rule) return;
-  const { id: _omit, ...rest } = rule;
-  Object.assign(draft, rest);
-  editingRuleId.value = id;
-}
-
-function cancelRuleEdit() {
-  editingRuleId.value = null;
-  resetDraft();
-}
-
-function removeRule(id: string) {
-  rules.value = rules.value.filter((r) => r.id !== id);
-  if (editingRuleId.value === id) cancelRuleEdit();
-}
-
-// Non-blocking static analysis: flag rules that target the same field.
-// Rules run top-to-bottom, last write wins, and conditions read the 0110
-// response — so a rule is "dead" only when a LATER unconditional ("Always")
-// rule overwrites the same field every time.
-const ruleWarnings = computed(() => {
-  const warnings: { severity: "dead" | "overlap"; message: string }[] = [];
-  const groups = new Map<string, number[]>();
-  rules.value.forEach((r, i) => {
-    const key = r.targetKind === "mti" ? "mti" : `de:${r.targetDE}`;
-    const arr = groups.get(key) ?? [];
-    arr.push(i);
-    groups.set(key, arr);
-  });
-
-  for (const idxs of groups.values()) {
-    if (idxs.length < 2) continue;
-    const first = rules.value[idxs[0]];
-    const field = fieldLabel(first.targetKind, first.targetDE);
-
-    let lastAlwaysIdx = -1;
-    for (const i of idxs) if (rules.value[i].when === "always") lastAlwaysIdx = i;
-
-    for (const i of idxs.filter((i) => i < lastAlwaysIdx)) {
-      warnings.push({
-        severity: "dead",
-        message: `Rule #${i + 1} never applies — ${field} is unconditionally overwritten by the later "Always" rule #${lastAlwaysIdx + 1}.`,
-      });
-    }
-
-    const live = idxs.filter((i) => i >= lastAlwaysIdx);
-    if (live.length >= 2) {
-      const nums = live.map((i) => `#${i + 1}`).join(", ");
-      warnings.push({
-        severity: "overlap",
-        message: `${field} is set by rules ${nums} — later matches override earlier ones.`,
-      });
-    }
-  }
-  return warnings;
-});
-
 function toggleStep(key: string) {
   const next = new Set(expandedSteps.value);
   if (next.has(key)) next.delete(key);
   else next.add(key);
   expandedSteps.value = next;
-}
-
-function buildFlow(
-  base: DataElementEntry[],
-  parsed0110: ParsedMessage,
-): { elements: DataElementEntry[]; mti: string; applied: string[] } {
-  const map = new Map<number, string>();
-  for (const el of base) map.set(el.id, el.value);
-  let mti = baseMti.value;
-
-  const applied: string[] = [];
-  for (const rule of rules.value) {
-    const srcVal =
-      rule.sourceKind === "mti"
-        ? parsed0110.mti
-        : parsed0110.dataElements[rule.sourceDE];
-
-    let matches = rule.when === "always";
-    if (rule.when === "match") {
-      if (srcVal === undefined) continue;
-      matches =
-        rule.operator === "equals"
-          ? srcVal === rule.sourceValue
-          : srcVal !== rule.sourceValue;
-    }
-    if (!matches) continue;
-
-    const setVal =
-      rule.when === "match" && rule.action === "copy" ? srcVal ?? "" : rule.value;
-    if (rule.targetKind === "mti") mti = setVal;
-    else map.set(rule.targetDE, setVal);
-
-    const target = fieldLabel(rule.targetKind, rule.targetDE);
-    if (rule.when === "always") {
-      applied.push(`Always → Set ${target} = "${setVal}"`);
-    } else {
-      const source = fieldLabel(rule.sourceKind, rule.sourceDE);
-      const op = rule.operator === "equals" ? "==" : "!=";
-      applied.push(
-        `${source} ${op} "${rule.sourceValue}" → Set ${target} = "${setVal}"`,
-      );
-    }
-  }
-
-  const elements = Array.from(map.entries())
-    .map(([id, value]) => ({ id, value }))
-    .sort((a, b) => a.id - b.id);
-  return { elements, mti, applied };
 }
 
 function parsedToElements(parsed: ParsedMessage) {
@@ -711,115 +574,197 @@ async function handleRun() {
   const portNum = parseInt(port.value, 10);
   const rtt = parseInt(rttMs.value, 10) || 100;
   const steps: FlowStepResult[] = [];
+  const exchanges: FlowExchangeResult[] = [];
+  const conditionsApplied: string[] = [];
   const startTime = performance.now();
-  let rtt0100 = 0;
-  let rtt0200 = 0;
-  let appliedConditions: string[] = [];
+  let delayApplied = 0;
 
-  try {
-    currentStep.value = "send-0100";
-    const conn = await checkConnectivity(host.value.trim(), portNum, Math.min(rtt, 5000));
-    if (!conn.ok) {
-      error.value = `Connection failed: ${conn.error}`;
-      running.value = false;
-      currentStep.value = null;
-      return;
-    }
+  const parse = (body: string) => parseMessage(body, "none", definition.definitions);
 
-    const msg0100 = generateMessage("0100", elements0100.value, "none", definition.definitions);
-    steps.push({
-      step: "send-0100",
-      label: "Send 0100",
-      timestamp: performance.now(),
-      rawSent: msg0100.raw,
-      parsed: parseMessage(msg0100.raw, "none", definition.definitions),
-    });
-
-    currentStep.value = "recv-0110";
-    const resp0110 = await sendTcpMessage(host.value.trim(), portNum, msg0100.raw, rtt);
-    const body0110 = resp0110.raw.length > 4 ? resp0110.raw.substring(4) : resp0110.raw;
-    const parsed0110 =
-      body0110.length >= 20
-        ? parseMessage(body0110, "none", definition.definitions)
-        : null;
-    rtt0100 = resp0110.responseTime;
-    steps.push({
-      step: "recv-0110",
-      label: "Receive 0110",
-      timestamp: performance.now(),
-      rawReceived: resp0110.raw,
-      parsed: parsed0110 ?? undefined,
-      responseTime: resp0110.responseTime,
-    });
-
-    if (delayMs.value > 0) {
-      currentStep.value = "delay";
-      await new Promise((resolve) => setTimeout(resolve, delayMs.value));
+  /**
+   * Runs one exchange end to end: delay, build, send, judge, record.
+   *
+   * A send failure is caught and classified as "no-response" rather than
+   * thrown, because a timed-out financial transaction is exactly the condition an
+   * on-timeout reversal fires on — it has to be an outcome, not an abort.
+   */
+  async function runExchange(
+    spec: ExchangeSpec,
+    prevElements: DataElementEntry[],
+    prevResponse: ParsedMessage | null,
+    inherit: boolean,
+  ): Promise<{ elements: DataElementEntry[]; outcome: ExchangeOutcome }> {
+    if (spec.delayMs > 0) {
+      currentStep.value = "applying delay...";
+      await new Promise((resolve) => setTimeout(resolve, spec.delayMs));
+      delayApplied += spec.delayMs;
       steps.push({
-        step: "delay",
-        label: `Delay ${delayMs.value}ms`,
+        key: `${spec.key}-delay`,
+        label: `Delay ${spec.delayMs}ms`,
         timestamp: performance.now(),
       });
     }
 
-    currentStep.value = "send-0200";
-    const { elements: elems0200, mti: mti0200, applied } = buildFlow(
+    // The authorization is the template itself; later exchanges derive from the
+    // previous request.
+    const built = inherit
+      ? buildExchange(prevElements, spec.rules, spec.mti, prevResponse)
+      : {
+          elements: prevElements,
+          mti: spec.mti,
+          applied: [] as string[],
+          provenance: new Map<number, FieldSource>(
+            prevElements.map((e) => [e.id, "inherited" as FieldSource]),
+          ),
+        };
+    conditionsApplied.push(...built.applied);
+
+    let elements = built.elements;
+    if (spec.de90From) {
+      const value = buildDe90(spec.de90From.mti, spec.de90From.elements);
+      elements = [...elements.filter((e) => e.id !== 90), { id: 90, value }].sort(
+        (a, b) => a.id - b.id,
+      );
+      built.provenance.set(90, "de90");
+    }
+
+    currentStep.value = `sending ${built.mti}...`;
+    const generated = generateMessage(built.mti, elements, "none", definition.definitions);
+    steps.push({
+      key: `${spec.key}-send`,
+      label: `Send ${built.mti} (${spec.label})`,
+      timestamp: performance.now(),
+      rawSent: generated.raw,
+      parsed: parse(generated.raw),
+      provenance: built.provenance,
+      generateErrors: generated.errors.length > 0 ? generated.errors : undefined,
+    });
+
+    currentStep.value = `waiting for ${spec.expectedResponseMti || "response"}...`;
+    let outcome: ExchangeOutcome = { parsed: null, verdict: "no-response" };
+    let responseTime = 0;
+    let rawReceived: string | undefined;
+    let sendError: string | undefined;
+
+    try {
+      const resp = await sendTcpMessage(host.value.trim(), portNum, generated.raw, rtt);
+      rawReceived = resp.raw;
+      responseTime = resp.responseTime;
+      outcome = evaluateResponse(stripLengthHeader(resp.raw), parse, {
+        expectedResponseMti: spec.expectedResponseMti,
+        approvedCode: approvedCode.value,
+      });
+    } catch (err) {
+      sendError = err instanceof Error ? err.message : "Send failed";
+    }
+
+    steps.push({
+      key: `${spec.key}-recv`,
+      label: `Receive ${outcome.parsed?.mti ?? (spec.expectedResponseMti || "response")}`,
+      timestamp: performance.now(),
+      rawReceived,
+      parsed: outcome.parsed ?? undefined,
+      responseTime,
+      verdict: outcome.verdict,
+      error: sendError,
+    });
+
+    exchanges.push({
+      key: spec.key,
+      label: spec.label,
+      requestMti: built.mti,
+      responseMti: outcome.parsed?.mti ?? null,
+      rttMs: responseTime,
+      verdict: outcome.verdict,
+    });
+
+    return { elements, outcome };
+  }
+
+  try {
+    const conn = await checkConnectivity(host.value.trim(), portNum, Math.min(rtt, 5000));
+    if (!conn.ok) {
+      error.value = `Connection failed: ${conn.error}`;
+      return;
+    }
+
+    const auth = await runExchange(
+      {
+        key: "auth",
+        label: "Authorization",
+        mti: authMti.value,
+        expectedResponseMti: authResponseMti.value,
+        rules: [],
+        delayMs: 0,
+      },
       elements0100.value,
-      parsed0110 ??
-        ({ mti: "", dataElements: {}, bitmap: "", bitmapBinary: "", raw: "", errors: [] } as ParsedMessage),
+      null,
+      false,
     );
-    appliedConditions = applied;
 
-    const msg0200 = generateMessage(mti0200, elems0200, "none", definition.definitions);
-    steps.push({
-      step: "send-0200",
-      label: "Send 0200",
-      timestamp: performance.now(),
-      rawSent: msg0200.raw,
-      parsed: parseMessage(msg0200.raw, "none", definition.definitions),
-    });
+    // Without a first response there is nothing to chain from; stop and let the
+    // verdict on the authorization explain why rather than sending a financial
+    // request blind.
+    if (auth.outcome.verdict !== "no-response") {
+      const financial = await runExchange(
+        {
+          key: "financial",
+          label: "Financial",
+          mti: baseMti.value,
+          expectedResponseMti: baseResponseMti.value,
+          rules: rules.value,
+          delayMs: delayMs.value,
+        },
+        auth.elements,
+        auth.outcome.parsed,
+        true,
+      );
 
-    currentStep.value = "recv-0210";
-    const resp0210 = await sendTcpMessage(host.value.trim(), portNum, msg0200.raw, rtt);
-    const body0210 = resp0210.raw.length > 4 ? resp0210.raw.substring(4) : resp0210.raw;
-    const parsed0210 =
-      body0210.length >= 20
-        ? parseMessage(body0210, "none", definition.definitions)
-        : null;
-    rtt0200 = resp0210.responseTime;
-    steps.push({
-      step: "recv-0210",
-      label: "Receive 0210",
-      timestamp: performance.now(),
-      rawReceived: resp0210.raw,
-      parsed: parsed0210 ?? undefined,
-      responseTime: resp0210.responseTime,
-    });
-
-    results.value = {
-      steps,
-      totalTimeMs: Math.round((performance.now() - startTime) * 10) / 10,
-      rtt0100,
-      rtt0200,
-      delayApplied: delayMs.value,
-      conditionsApplied: appliedConditions,
-    };
+      if (reversalEnabled.value) {
+        if (shouldRunReversal(reversalTrigger.value, financial.outcome)) {
+          await runExchange(
+            {
+              key: "reversal",
+              label: "Reversal",
+              mti: reversalMti.value,
+              expectedResponseMti: reversalResponseMti.value,
+              rules: reversalRules.value,
+              delayMs: reversalDelayMs.value,
+              de90From: reversalBuildDe90.value
+                ? { mti: baseMti.value, elements: financial.elements }
+                : undefined,
+            },
+            financial.elements,
+            financial.outcome.parsed,
+            true,
+          );
+        } else {
+          exchanges.push({
+            key: "reversal",
+            label: "Reversal",
+            requestMti: reversalMti.value,
+            responseMti: null,
+            rttMs: 0,
+            verdict: "skipped",
+            skipReason: reversalSkipReason(reversalTrigger.value, financial.outcome),
+          });
+        }
+      }
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Flow test failed";
+    if (steps.length > 0) steps[steps.length - 1].error = msg;
+    else error.value = msg;
+  } finally {
     if (steps.length > 0) {
-      steps[steps.length - 1].error = msg;
       results.value = {
         steps,
+        exchanges,
         totalTimeMs: Math.round((performance.now() - startTime) * 10) / 10,
-        rtt0100,
-        rtt0200,
-        delayApplied: delayMs.value,
-        conditionsApplied: appliedConditions,
+        delayApplied,
+        conditionsApplied,
       };
-    } else {
-      error.value = msg;
     }
-  } finally {
     running.value = false;
     currentStep.value = null;
   }
@@ -829,11 +774,20 @@ function handleReset() {
   elements0100.value = [];
   selectedDE.value = 2;
   deValue.value = "";
+  authMti.value = "0100";
+  authResponseMti.value = "0110";
   baseMti.value = "0200";
+  baseResponseMti.value = "0210";
   delayMs.value = 0;
   rules.value = [];
-  editingRuleId.value = null;
-  resetDraft();
+  reversalEnabled.value = false;
+  reversalMti.value = "0420";
+  reversalResponseMti.value = "0430";
+  reversalTrigger.value = "always";
+  reversalRules.value = [];
+  reversalDelayMs.value = 0;
+  reversalBuildDe90.value = true;
+  approvedCode.value = "00";
   results.value = null;
   error.value = null;
   expandedSteps.value = new Set();
@@ -870,13 +824,6 @@ function handleReset() {
   padding: 0.875rem 1rem;
 }
 
-.card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
 .section-title {
   font-size: 1rem;
   font-weight: 600;
@@ -908,6 +855,10 @@ function handleReset() {
   margin-top: 0;
 }
 
+.field.span-2 {
+  grid-column: span 2;
+}
+
 .lbl {
   font-size: 0.78125rem;
   color: var(--p-text-muted-color);
@@ -931,6 +882,14 @@ function handleReset() {
   margin-left: 0.5rem;
 }
 
+/* MTI pair beside an exchange's name: identifies it without a counter. */
+.mti-pair {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--p-text-muted-color);
+  margin-left: 0.4rem;
+}
+
 .row {
   display: flex;
   gap: 0.5rem;
@@ -938,8 +897,15 @@ function handleReset() {
   margin-top: 0.5rem;
 }
 
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+}
+
 .raw-import {
-  margin-top: 0;
+  margin-top: 0.75rem;
   background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
   border-radius: 8px;
   padding: 0.625rem 0.75rem;
@@ -967,6 +933,7 @@ function handleReset() {
   color: var(--p-text-color);
   cursor: pointer;
   padding: 0;
+  text-align: left;
 }
 
 .collapsible-body {
@@ -976,163 +943,6 @@ function handleReset() {
   gap: 0.75rem;
 }
 
-.rules-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.rule-composer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.625rem 0.75rem;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
-}
-
-.composer-title {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--p-text-muted-color);
-}
-
-.composer-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.composer-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.rules-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.rule-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.625rem;
-  border: 1px solid var(--p-content-border-color);
-  border-radius: var(--p-border-radius-md);
-  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
-}
-
-.rule-row.editing {
-  border-color: var(--p-primary-color);
-  box-shadow: 0 0 0 1px var(--p-primary-color);
-}
-
-.rule-num {
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--p-text-muted-color);
-  flex-shrink: 0;
-  width: 1.5rem;
-}
-
-.rule-text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.9375rem;
-  min-width: 0;
-}
-
-.rule-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.rule-sep {
-  font-size: 0.75rem;
-  color: var(--p-text-muted-color);
-  margin: 0 0.1rem;
-}
-
-.rule-op-text {
-  color: var(--p-text-muted-color);
-  font-weight: 600;
-}
-
-.rule-chip {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--p-text-muted-color);
-}
-
-.rule-eq {
-  font-weight: 600;
-  color: var(--p-text-muted-color);
-}
-
-.rule-when { width: 7rem; }
-.rule-field { flex: 1 1 9rem; min-width: 8rem; }
-.rule-op { width: 4.5rem; }
-.rule-action { width: 8rem; }
-.rule-val { width: 7rem; }
-
-.empty-rules {
-  font-size: 0.78125rem;
-  color: var(--p-text-muted-color);
-  margin: 0;
-  font-style: italic;
-}
-
-.rule-warnings {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.rule-warn {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-  font-size: 0.8125rem;
-  line-height: 1.35;
-  padding: 0.4rem 0.55rem;
-  border-radius: 6px;
-}
-
-.rule-warn i {
-  margin-top: 0.1rem;
-  flex-shrink: 0;
-}
-
-.rule-warn.dead {
-  background: color-mix(in srgb, var(--p-red-500) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--p-red-500) 28%, transparent);
-}
-
-.rule-warn.dead i {
-  color: var(--p-red-500);
-}
-
-.rule-warn.overlap {
-  background: color-mix(in srgb, var(--p-yellow-500) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--p-yellow-500) 30%, transparent);
-}
-
-.rule-warn.overlap i {
-  color: var(--p-yellow-600);
-}
-
 .action-row {
   display: flex;
   align-items: center;
@@ -1140,6 +950,125 @@ function handleReset() {
   gap: 0.5rem;
   padding-top: 0.25rem;
 }
+
+/* Flow strip — the whole run, exchange by exchange, above the detail. */
+.flow-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.strip-sep {
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+}
+
+.strip-exchange {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--p-content-border-color);
+  font-size: 0.8125rem;
+  background: color-mix(in srgb, var(--p-content-background) 94%, var(--p-text-color) 6%);
+}
+
+.strip-exchange.ok {
+  border-color: color-mix(in srgb, var(--p-green-500) 45%, transparent);
+  background: color-mix(in srgb, var(--p-green-500) 12%, transparent);
+}
+
+.strip-exchange.declined,
+.strip-exchange.mti-mismatch {
+  border-color: color-mix(in srgb, var(--p-yellow-500) 45%, transparent);
+  background: color-mix(in srgb, var(--p-yellow-500) 12%, transparent);
+}
+
+.strip-exchange.no-response {
+  border-color: color-mix(in srgb, var(--p-red-500) 45%, transparent);
+  background: color-mix(in srgb, var(--p-red-500) 12%, transparent);
+}
+
+.strip-exchange.skipped {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.strip-arrow,
+.strip-rtt,
+.strip-verdict {
+  font-size: 0.7rem;
+  color: var(--p-text-muted-color);
+}
+
+.strip-verdict {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.strip-mti {
+  font-weight: 600;
+}
+
+.skip-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  color: var(--p-text-muted-color);
+  margin: 0 0 0.5rem;
+}
+
+.verdict-chip {
+  margin-left: 0.5rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-text-color) 12%, transparent);
+}
+
+.verdict-chip.ok {
+  background: color-mix(in srgb, var(--p-green-500) 18%, transparent);
+  color: var(--p-green-600);
+}
+
+.verdict-chip.declined,
+.verdict-chip.mti-mismatch {
+  background: color-mix(in srgb, var(--p-yellow-500) 20%, transparent);
+  color: var(--p-yellow-600);
+}
+
+.verdict-chip.no-response {
+  background: color-mix(in srgb, var(--p-red-500) 18%, transparent);
+  color: var(--p-red-500);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  color: var(--p-text-muted-color);
+}
+
+.prov-key {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 2px;
+  display: inline-block;
+  margin-left: 0.5rem;
+}
+
+.prov-key.rule { background: var(--p-primary-color); }
+.prov-key.de90 { background: var(--p-cyan-500); }
+.prov-key.inherited { background: color-mix(in srgb, var(--p-text-color) 25%, transparent); }
 
 .stats-summary {
   display: grid;
