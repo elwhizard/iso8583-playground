@@ -4,7 +4,7 @@
 # Builds the Nitro server output (.output/) and the bundled simulator worker
 # (server/workers/dist/simulator-worker.mjs). Both are produced by `npm run build`,
 # which runs `build:workers && nuxt build`.
-FROM node:22-alpine AS builder
+FROM node:24-alpine3.24 AS builder
 
 WORKDIR /app
 
@@ -22,7 +22,7 @@ RUN npm run build
 # ---- Stage 2: runtime ----
 # Minimal image: only the build artifacts. No project node_modules needed —
 # .output bundles its own deps, and the worker is fully self-contained.
-FROM node:22-alpine AS runner
+FROM node:24-alpine3.24 AS runner
 
 WORKDIR /app
 

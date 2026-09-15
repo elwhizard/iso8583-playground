@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-09-15
+
+### Fixed
+
+- **Docker build failed on `npm install`.** The build stage ran on `node:22-slim`, which ships npm 10.9.8 — below the `engines` floor the project declares (`node >=24.12`, `npm >=11`). Resolving the tree without a lockfile on that npm crashed arborist with `Cannot read properties of null (reading 'edgesOut')`. Both stages now use `node:24-alpine3.24` (node 24.21.0 / npm 11.19.0), which satisfies `engines`.
+
+### Changed
+
+- The Docker build installs from the lockfile with `npm ci` again. It was switched to a lockfile-less `npm install` to work around npm cli#4828 skipping the Linux `oxc-parser` native binding; `oxc-parser` is no longer in the dependency tree, so the workaround — and the version drift it allowed — is no longer needed.
+
 ## [0.1.5] - 2026-09-12
 
 ### Added
