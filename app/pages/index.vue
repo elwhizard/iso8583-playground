@@ -71,7 +71,7 @@ const tabMeta = {
   },
   flowTest: {
     title: "Message Flow Test",
-    description: "Test a complete ISO 8583 transaction flow: 0100 → 0110 → 0200 → 0210",
+    description: "Chain an authorization, financial, and reversal into one test run",
   },
   customSpec: {
     title: "Create Custom Specification",
