@@ -95,7 +95,14 @@
         <span class="detail-label">Sent: </span>
         <span class="detail-value mono strike opacity-50">{{ sentValue }}</span>
       </div>
-      <TlvDetail v-if="def && hasTlv" :value="element.value" :def="def" />
+      <TlvDetail
+        v-if="def && hasTlv"
+        :value="element.value"
+        :def="def"
+        :editable="mode === 'edit'"
+        @update="emit('updateValue', element.id, $event)"
+        @commit="!isEditing && emit('commitEdit', element.id)"
+      />
       <div v-if="def" class="meta-detail">
         {{ def.format }} / {{ def.lengthType }} / max {{ def.maxLength }} / len
         {{ element.value.length }}

@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-10-15
+
+### Added
+
+- **Per-tag TLV value editing.** In edit mode, an expanded TLV data element shows an input for each sub-tag instead of only the raw string. Typing re-encodes with the actual length; blur pads to the tag's defined length. Tags can be added (from the spec's defined tags; a new tag starts empty) or removed. Unknown tags and tag order are preserved; malformed TLV stays raw-only.
+
+### Fixed
+
+- **Custom Spec TLV tag editor rejected real tags.** Tag IDs were validated as 2 hex characters, so 3-digit tags like `160` couldn't be added. IDs are now 3 decimal digits (left-padded), length is 1–999, a description field was added, existing tags can be edited, and the add row no longer overflows its container.
+
 ## [0.1.6] - 2026-09-15
 
 ### Fixed
