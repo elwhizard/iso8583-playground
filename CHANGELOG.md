@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-10-16
+
+### Security
+
+- **Applied non-breaking dependency security fixes** (`npm audit fix`, lockfile only — no `package.json` range changes). Audit drops from 28 vulnerabilities (3 critical, 22 high, 2 moderate, 1 low) to 14 high. Notable updates: `vue` 3.5.44 (SSR XSS), `simple-git`, `shell-quote`, `devalue`, `seroval`, `undici`, `markdown-it`, `source-map-js`, `brace-expansion`, `postcss-selector-parser`, `esbuild`.
+- **Remaining (not fixed):** the rest sit under `nuxt`'s dev/build toolchain (`nitropack`, `listhen`/`node-forge`, `@nuxt/vite-builder`) and `@primevue/nuxt-module` → `unplugin-vue-components` → `chokidar`/`braces`. npm's only offered fix is a semver-major change of `nuxt` (to 4.1.3) or none at all, so they are left for an intentional framework upgrade.
+
 ## [0.1.7] - 2026-10-15
 
 ### Added
