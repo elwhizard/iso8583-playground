@@ -20,19 +20,17 @@ export function encodeTlv(entries: TlvEntry[], tagDefs?: Record<string, TlvTagDe
   let result = "";
   for (const entry of entries) {
     const tag = entry.tag.padStart(3, "0");
-    const def = tagDefs?.[tag];
-    let value = entry.value;
-    if (def) {
-      if (def.type === "n") {
-        value = value.padStart(def.length, "0");
-      } else {
-        value = value.padEnd(def.length, " ");
-      }
-    }
+    const value = padTlvValue(entry.value, tagDefs?.[tag]);
     const length = value.length.toString().padStart(3, "0");
     result += tag + length + value;
   }
   return result;
+}
+
+/** Pad a TLV value to its tag definition length (n: left '0', an: right ' '). Never truncates. */
+export function padTlvValue(value: string, def?: TlvTagDef): string {
+  if (!def) return value;
+  return def.type === "n" ? value.padStart(def.length, "0") : value.padEnd(def.length, " ");
 }
 
 /**

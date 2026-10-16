@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   encodeTlv,
+  padTlvValue,
   parseTlv,
   buildBitmap,
   hexToBinary,
@@ -464,5 +465,32 @@ describe("parseMessage", () => {
           : el.value
       );
     }
+  });
+});
+
+describe("TLV per-tag editing", () => {
+  const tags: Record<string, TlvTagDef> = {
+    "017": { name: "A", type: "an", length: 20 },
+    "059": { name: "B", type: "an", length: 20 },
+    "078": { name: "C", type: "n", length: 3 },
+    "160": { name: "Channel Code", type: "an", length: 3 },
+  };
+  const raw = "01702000000000000000012345059020            8765432107800399911300201160003WEB";
+
+  it("round-trips and replaces a tag value", () => {
+    const { entries, errors } = parseTlv(raw, tags);
+    expect(errors).toEqual([]);
+    expect(encodeTlv(entries)).toBe(raw);
+    const edited = entries.map((e) => (e.tag === "160" ? { ...e, value: "ABC" } : e));
+    expect(encodeTlv(edited)).toBe(raw.replace("WEB", "ABC"));
+  });
+
+  it("does not pad while typing, pads on blur", () => {
+    const { entries } = parseTlv(raw, tags);
+    const typed = entries.map((e) => (e.tag === "059" ? { ...e, value: "123" } : e));
+    expect(parseTlv(encodeTlv(typed), tags).entries[1]!.length).toBe(3);
+    expect(padTlvValue("123", tags["059"])).toHaveLength(20);
+    expect(padTlvValue("7", tags["078"])).toBe("007");
+    expect(padTlvValue("ABCDE", tags["160"])).toBe("ABCDE");
   });
 });

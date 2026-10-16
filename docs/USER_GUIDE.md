@@ -82,6 +82,8 @@ Click **Parse Message**. If you don't have a message handy, click **Load Sample*
 
 Click any value to edit it inline. The raw message regenerates in real time as you make changes. For example, change DE 4 (Amount) from `000000010000` to `000000050000` to test a different amount.
 
+For TLV elements (e.g. DE 114), expand the row to edit each sub-tag on its own. Typing re-encodes the field with the value's actual length; leaving the input pads it to the tag's defined length (`n` left-pads with `0`, `an` right-pads with spaces). You can also add a defined tag (it starts empty) or remove one. If the raw value doesn't parse as TLV, only the raw value is editable.
+
 When ready, click **Send** to transfer the modified message to the Send tab.
 
 ---
@@ -255,8 +257,10 @@ Use **Import from base** to start from a built-in definition and modify it.
 ### 2. Add TLV tags (optional)
 
 For composite elements like DE 48 or DE 55, toggle **TLV Field** and add sub-tags:
-- Tag ID (2-hex-digit identifier)
-- Name, type (`n` or `an`), and length
+- Tag ID (3 digits; `17` is padded to `017`)
+- Name, type (`n` or `an`), length (1&ndash;999), and an optional description
+
+Click the pencil on an existing tag to edit it, or ✕ to remove it.
 
 ### 3. Apply and export
 
